@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fotos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.c{background:radial-gradient(120% 70% at 6% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;color:#F2F5FA;min-width:0;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.k{font-size:11px;font-weight:600;letter-spacing:.14em;color:#9FB0C8}
+.chip{font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;background:rgba(5,11,26,.55);color:#BBD3F7;display:flex;align-items:center;gap:8px}
+.chip i{width:6px;height:6px;border-radius:50%;background:#4F93FF}
+.ev{display:flex;gap:14px;align-items:stretch}
+.ev .t{width:44px;font-size:13px;color:#9FB0C8;padding-top:3px;font-variant-numeric:tabular-nums}
+.ev .b{width:3px;border-radius:2px;background:#8FB8E8;flex-shrink:0}
+.ev .n{font-size:15px;font-weight:600;line-height:1.25}
+.ev .d{font-size:13px;color:#9FB0C8;margin-top:2px}
+.tk{display:flex;align-items:center;gap:14px;min-height:52px}
+.tk .bx{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.28);box-sizing:border-box;flex-shrink:0}
+.tk .n{font-size:15px;font-weight:500;line-height:1.2}
+.tk .d{font-size:12px;color:#9FB0C8;margin-top:2px}
+.sw{width:30px;height:30px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.sw.sel{box-shadow:0 0 0 2px #0B1A36,0 0 0 4px #F2F5FA}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:none;color:#F2F5FA;display:flex;align-items:center;justify-content:center;padding:0}
+.nv{height:40px;padding:0 18px;border-radius:20px;border:0;background:none;color:#A9BAD2;font-family:inherit;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.hr{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.hr span{font-size:12px;color:rgba(255,255,255,.88);font-weight:500}
+.hr b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.fc{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-size:12px;font-weight:600;letter-spacing:.08em;color:#2A4F5E}
+.fc b{font-size:16px;font-weight:600;color:#0E2A33;font-variant-numeric:tabular-nums;letter-spacing:0}
+.fc svg{color:#1B3F4C}
+
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sk{border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.16),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.6s infinite linear;flex-shrink:0}
+.sc{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;padding-right:8px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.pill2{height:36px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#F2F5FA;font-family:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.pill2.p{background:rgba(59,130,246,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.tgl{width:56px;height:32px;border-radius:16px;border:0;position:relative;padding:0;flex-shrink:0}
+.tgl i{position:absolute;top:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+.sp-ib{width:40px;height:40px;border-radius:50%;border:0;background:none;color:#C9D6EA;display:flex;align-items:center;justify-content:center;padding:0;position:relative}
+.sp-ib.on{color:#6AA7FF}
+.sp-ib.on:after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#6AA7FF}
+.sp-ib.dis{opacity:.35}
+.mt{color:#9FB0C8}
+
+.ic{width:48px;height:48px;border-radius:14px;background:rgba(5,11,26,.5);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tg{width:56px;height:32px;border-radius:16px;border:0;padding:4px;box-sizing:border-box;display:flex;flex-shrink:0}
+.tg i{width:24px;height:24px;border-radius:50%;background:#fff;display:block}
+.scene{height:64px;border:1px solid rgba(255,255,255,.10);border-radius:18px;background:rgba(255,255,255,.05);color:#F2F5FA;font-family:inherit;font-size:16px;font-weight:600;display:flex;align-items:center;gap:14px;padding:0 18px;text-align:left}
+.dev{border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;color:#F2F5FA;min-width:0;background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025));backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.dev .a{font-size:17px;font-weight:600}.dev .b{font-size:13px;color:#9FB0C8;margin-top:2px}
+.sw2{width:40px;height:40px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.sw2.sel{box-shadow:0 0 0 2px #0B1A36,0 0 0 4px #F2F5FA}
+.ok{font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(94,224,160,.14);color:#7CE8B4}
+.kv{display:flex;justify-content:space-between;font-size:14px;color:#C9D6EA}.kv b{font-weight:600;color:#F2F5FA;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%;border-radius:4px}
+.big{font-size:64px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.03em}
+.gl{border:1px solid rgba(255,255,255,.16);background:rgba(5,11,26,.38);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#F2F5FA;font-family:inherit}
+.circ{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.chipb{height:40px;padding:0 16px;border-radius:20px;font-size:14px;font-weight:600;display:flex;align-items:center}
+.th{width:92px;height:60px;border-radius:12px;border:2px solid transparent;flex-shrink:0;box-sizing:border-box}
+
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.field{height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(5,11,26,.4);display:flex;align-items:center;padding:0 16px;font-size:15px;color:#F2F5FA;box-sizing:border-box}
+.seg{display:flex;background:rgba(5,11,26,.4);border-radius:14px;padding:4px;gap:4px}
+.seg b{flex:1;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:#C9D6EA}
+.seg b.on{background:rgba(59,130,246,.45);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;position:relative;overflow:hidden;font-family:Geist,Inter,sans-serif;letter-spacing:-.005em;color:#F2F5FA;background:radial-gradient(circle at 70% 28%,rgba(255,210,90,.38),transparent 42%),linear-gradient(135deg,#2B5AA3,#0F2347 70%)"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;color:rgba(255,255,255,.55)">[ sua foto aqui ]</div><div style="position:absolute;left:0;right:0;bottom:0;padding:28px 36px;background:linear-gradient(transparent,rgba(5,11,26,.55));display:flex;justify-content:space-between;align-items:flex-end"><div style="min-width:0;max-width:380px"><div style="font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Dia de praia</div><div style="font-size:14px;color:#DCE8FA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Viagens · 14 de julho de 2026</div></div><span class="gl chipb" style="font-size:13px">Toque para mostrar controles</span></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cartão · Tarefas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+
+body{margin:0}
+*{box-sizing:border-box}
+.root{width:1280px;padding:44px 48px 52px;font-family:Geist,Inter,sans-serif;letter-spacing:-.08px;color:#F2F5FA;position:relative;overflow:hidden;
+ background:radial-gradient(ellipse at 12% 18%,rgba(45,120,230,.45),transparent 50%),radial-gradient(ellipse at 92% 6%,rgba(59,130,246,.30),transparent 45%),radial-gradient(ellipse at 88% 96%,rgba(30,90,200,.34),transparent 50%),linear-gradient(#050B1A,#0A1A3A)}
+.c{background:radial-gradient(120% 70% at 6% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:22px;display:flex;flex-direction:column;color:#F2F5FA;min-width:0;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.k{font-size:11px;font-weight:600;letter-spacing:1.54px;color:#9FB0C8;text-transform:uppercase}
+.h1{font-size:36px;font-weight:600;line-height:1.1;letter-spacing:-.72px;margin:6px 0 8px}
+.h2{font-size:22px;font-weight:600;line-height:28px;margin:0 0 4px}
+.sub{font-size:14px;color:#9FB0C8;line-height:1.45;max-width:880px}
+.p{font-size:13px;color:#C9D6EA;line-height:1.5}
+.mono{font-family:'Geist Mono',ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:0}
+.tk2{color:#BBD3F7}
+.muted{color:#9FB0C8}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:18px}
+.hdr{margin-bottom:26px}
+.tbl{display:flex;flex-direction:column;margin-top:12px}
+.tr{display:grid;gap:14px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.4}
+.tr.h{border-top:0;padding-top:0;padding-bottom:7px}
+.tr.h span{font-size:10.5px;font-weight:600;letter-spacing:1.3px;color:#9FB0C8;text-transform:uppercase}
+.tr .u{color:#9FB0C8;font-size:12.5px}
+.chipx{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;padding:5px 12px;border-radius:999px;background:rgba(5,11,26,.55);color:#BBD3F7}
+.chipx i{width:6px;height:6px;border-radius:50%;background:#4F93FF}
+.sws{width:44px;height:32px;border-radius:10px;background:#0A1A3A;border:1px solid rgba(255,255,255,.2);position:relative;overflow:hidden;flex-shrink:0}
+.sws i{position:absolute;inset:0}
+.pill2{height:36px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#F2F5FA;font-family:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;letter-spacing:0}
+.pill2.p{background:rgba(59,130,246,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:none;color:#F2F5FA;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0}
+.tgl{width:56px;height:32px;border-radius:16px;border:0;position:relative;padding:0;flex-shrink:0}
+.tgl i{position:absolute;top:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+.sw{width:30px;height:30px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.sw.sel{box-shadow:0 0 0 2px #0B1A36,0 0 0 4px #F2F5FA}
+.sp-ib{width:40px;height:40px;border-radius:50%;border:0;background:none;color:#C9D6EA;display:flex;align-items:center;justify-content:center;padding:0;position:relative}
+.sp-ib.on{color:#6AA7FF}
+.sp-ib.on:after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#6AA7FF}
+.nv{height:40px;padding:0 18px;border-radius:20px;border:0;background:none;color:#A9BAD2;font-family:inherit;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.ev{display:flex;gap:14px;align-items:stretch}
+.ev .t{width:44px;font-size:13px;color:#9FB0C8;padding-top:3px;font-variant-numeric:tabular-nums}
+.ev .b{width:3px;border-radius:2px;background:#8FB8E8;flex-shrink:0}
+.ev .n{font-size:15px;font-weight:600;line-height:1.25}
+.ev .d{font-size:13px;color:#9FB0C8;margin-top:2px}
+.tkr{display:flex;align-items:center;gap:12px;min-height:36px;padding:5px 0}
+.tkr .bx{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.28);box-sizing:border-box;flex-shrink:0}
+.tkr .n{font-size:15px;font-weight:500;line-height:1.2}
+.sk{border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.16),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.6s infinite linear;flex-shrink:0}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spec{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:12.5px;line-height:1.45;margin-top:12px}
+.spec dt{color:#9FB0C8}
+.spec dd{margin:0;color:#F2F5FA}
+.stage{border-radius:18px;background:linear-gradient(#050B1A,#0A1A3A);border:1px solid rgba(255,255,255,.08);padding:18px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;min-height:84px}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:1px;padding:2px 8px;border-radius:999px;background:rgba(244,213,138,.14);color:#F4D58A;border:1px solid rgba(244,213,138,.3);text-transform:uppercase}
+.tag.ok{background:rgba(94,224,160,.12);color:#A8F0CB;border-color:rgba(94,224,160,.3)}
+.sc{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;padding-right:8px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+ol.steps{margin:10px 0 0;padding-left:22px;font-size:13.5px;line-height:1.55;color:#E3EAF5}
+ol.steps li{margin-bottom:8px}
+ul.bul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55;color:#E3EAF5}
+ul.bul li{margin-bottom:5px}
+b{font-weight:600}
+
+.live .c{background:radial-gradient(120% 70% at 6% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;color:#F2F5FA;min-width:0;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.live .k{font-size:11px;font-weight:600;letter-spacing:.14em;color:#9FB0C8}
+.live .chip{font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;background:rgba(5,11,26,.55);color:#BBD3F7;display:flex;align-items:center;gap:8px}
+.live .chip i{width:6px;height:6px;border-radius:50%;background:#4F93FF}
+.live .ev{display:flex;gap:14px;align-items:stretch}
+.live .ev .t{width:44px;font-size:13px;color:#9FB0C8;padding-top:3px;font-variant-numeric:tabular-nums}
+.live .ev .b{width:3px;border-radius:2px;background:#8FB8E8;flex-shrink:0}
+.live .ev .n{font-size:15px;font-weight:600;line-height:1.25}
+.live .ev .d{font-size:13px;color:#9FB0C8;margin-top:2px}
+.live .tk{display:flex;align-items:center;gap:12px;min-height:36px;padding:5px 0}
+.live .tk .bx{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.28);box-sizing:border-box;flex-shrink:0}
+.live .tk .n{line-height:1.25;font-size:15px;font-weight:500;line-height:1.2}
+.live .tk .d{font-size:12px;color:#9FB0C8;margin-top:2px}
+.live .sw{width:30px;height:30px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.live .sw.sel{box-shadow:0 0 0 2px #0B1A36,0 0 0 4px #F2F5FA}
+.live .ib{width:44px;height:44px;border-radius:50%;border:0;background:none;color:#F2F5FA;display:flex;align-items:center;justify-content:center;padding:0}
+.live .nv{height:40px;padding:0 18px;border-radius:20px;border:0;background:none;color:#A9BAD2;font-family:inherit;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.live .hr{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.live .hr span{font-size:12px;color:rgba(255,255,255,.88);font-weight:500}
+.live .hr b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.live .fc{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-size:12px;font-weight:600;letter-spacing:.08em;color:#2A4F5E}
+.live .fc b{font-size:16px;font-weight:600;color:#0E2A33;font-variant-numeric:tabular-nums;letter-spacing:0}
+.live .fc svg{color:#1B3F4C}
+.live .sk{border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.16),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.6s infinite linear;flex-shrink:0}
+.live .sc{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;padding-right:8px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.live .pill2{height:36px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#F2F5FA;font-family:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.live .pill2.p{background:rgba(59,130,246,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.live .tgl{width:56px;height:32px;border-radius:16px;border:0;position:relative;padding:0;flex-shrink:0}
+.live .tgl i{position:absolute;top:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+.live .sp-ib{width:40px;height:40px;border-radius:50%;border:0;background:none;color:#C9D6EA;display:flex;align-items:center;justify-content:center;padding:0;position:relative}
+.live .sp-ib.on{color:#6AA7FF}
+.live .sp-ib.on:after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#6AA7FF}
+.live .sp-ib.dis{opacity:.35}
+.live .mt{color:#9FB0C8}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div class="root" style="width:1280px;height:1279px;padding:44px 32px 52px">
+<div class="hdr"><div class="k" style="color:#C9D6EA">Design System · Início</div><div class="h1">Cartão · Tarefas</div><div class="sub">Coluna 3, base. Ocupa o restante (273).</div></div><div class="grid2" style="margin-bottom:26px"><div class="c" style="gap:0;"><div class="h2">Medidas</div><dl class="spec"><dt>Tamanho</dt><dd>393.33 × 273 (flex 1 na coluna 3)</dd><dt>Padding / gap</dt><dd>20 22 14 · gap 4</dd><dt>Cabeçalho</dt><dd>altura 28, mb 4: título 22/600 "Para hoje" · contador 13/600 tabular "1 / 3" (sem zero à esquerda) · botão "+" 36</dd><dt>Botão +</dt><dd>círculo 36 fundo white-a08 borda white-a14 · margem -6px 0 · gap 8 com o contador</dd><dt>Linha</dt><dd>min-height 36 + padding 5 0 = 46 · gap 12 · alinhado ao centro</dd><dt>Caixa</dt><dd>24×24 raio 8 borda 2px white-a28 (todas as pendentes iguais)</dd><dt>Marcada</dt><dd>ícone svg 24: retângulo #3B82F6 rx 8 + check branco</dd><dt>Texto</dt><dd>15/500 lh 1.2; concluída: opacity .6 + line-through</dd><dt>Rodapé</dt><dd>só no estado "Tudo feito": "Nova tarefa" (primário) e "Ver concluídas" (pill2). Normal e Muitas não têm rodapé.</dd></dl></div><div class="c" style="gap:0;"><div class="h2">Conteúdo e comportamento</div><dl class="spec"><dt>Sem datas</dt><dd>Tarefas não têm data, subtítulo nem cor de prioridade. Decisão: NÃO existem estados "atrasada" ou "próxima" (removidos).</dd><dt>Texto longo</dt><dd>Quebra em 2+ linhas; a linha cresce, o espaçamento 46 é mínimo.</dd><dt>Ordem</dt><dd>pendentes primeiro, concluídas ao fim.</dd><dt>Tudo feito</dt><dd>contador "3 / 3" · círculo success-fill-16 + borda success-border-35 · "Tudo feito por hoje" · "3 de 3 tarefas concluídas"</dd><dt>Vazio</dt><dd>contador "0 / 0" · "Nenhuma tarefa para hoje" · "Adicione algo ou aproveite o dia livre." · botão "Nova tarefa" com ícone +</dd><dt>Erro</dt><dd>contador "— / —" · "Não foi possível carregar" · "Suas tarefas continuam salvas." · "Tentar de novo"</dd><dt>Carregando</dt><dd>skeleton: 110×22, 3 × (24 r8, 65%×15, 35%×11)</dd></dl></div></div><div class="k" style="margin:6px 0 12px;font-size:12px;color:#F2F5FA">Estados · tamanho real da tela cheia (393.33 × 273 px)</div><div style="display:grid;grid-template-columns:repeat(3,393.33px);gap:26px 18px"><div><div class="k" style="margin-bottom:8px;color:#C9D6EA">Normal</div><div class="live" style="width:393.33px;height:273px;flex-shrink:0"><div class="c" style="width:393.33px;height:273px;gap:4px;padding:20px 22px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:22px;font-weight:600">Para hoje</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">1 / 3</span><button class="ib" aria-label="Nova tarefa" style="width:36px;height:36px;margin:-6px 0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);box-sizing:border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Lembrar a Carol de colocar o microfone no carro</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Comprar uma mangueira de gás para o fogão</div></div></div><div class="tk" style="opacity:.6"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0"><rect x="1" y="1" width="22" height="22" rx="8" fill="#3B82F6"></rect><path d="M7 12.5l3.5 3.5 6.5-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><div class="n" style="text-decoration:line-through">Beber água e alongar um pouco</div></div></div></div></div><div class="sub" style="font-size:12px;margin-top:6px;max-width:393px"></div></div><div><div class="k" style="margin-bottom:8px;color:#C9D6EA">Muitas</div><div class="live" style="width:393.33px;height:273px;flex-shrink:0"><div class="c" style="width:393.33px;height:273px;gap:4px;padding:20px 22px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:22px;font-weight:600">Para hoje</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">3 / 12</span><button class="ib" aria-label="Nova tarefa" style="width:36px;height:36px;margin:-6px 0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);box-sizing:border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div></div><div class="sc" style="flex:1;min-height:0"><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Lembrar a Carol de colocar o microfone no carro</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Comprar uma mangueira de gás para o fogão</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Responder o e-mail do cliente sobre o orçamento</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Pagar a conta de luz do apartamento</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Marcar a limpeza semestral no dentista</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Lavar a roupa de cama e estender na varanda</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Enviar o relatório semanal para o time de design</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Ligar para a mãe e combinar o almoço de domingo</div></div></div><div class="tk"><i class="bx" style="border-color:rgba(255,255,255,.28)"></i><div><div class="n">Regar as plantas da varanda e do escritório</div></div></div><div class="tk" style="opacity:.6"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0"><rect x="1" y="1" width="22" height="22" rx="8" fill="#3B82F6"></rect><path d="M7 12.5l3.5 3.5 6.5-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><div class="n" style="text-decoration:line-through">Beber água e alongar um pouco</div></div></div><div class="tk" style="opacity:.6"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0"><rect x="1" y="1" width="22" height="22" rx="8" fill="#3B82F6"></rect><path d="M7 12.5l3.5 3.5 6.5-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><div class="n" style="text-decoration:line-through">Separar os documentos para a declaração do imposto</div></div></div><div class="tk" style="opacity:.6"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0"><rect x="1" y="1" width="22" height="22" rx="8" fill="#3B82F6"></rect><path d="M7 12.5l3.5 3.5 6.5-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><div class="n" style="text-decoration:line-through">Fazer backup do PC antes de atualizar o sistema</div></div></div></div></div></div><div class="sub" style="font-size:12px;margin-top:6px;max-width:393px">Rola; fade no rodapé</div></div><div><div class="k" style="margin-bottom:8px;color:#C9D6EA">Tudo feito</div><div class="live" style="width:393.33px;height:273px;flex-shrink:0"><div class="c" style="width:393.33px;height:273px;gap:4px;padding:20px 22px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:22px;font-weight:600">Para hoje</span><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">3 / 3</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center"><div style="width:60px;height:60px;border-radius:50%;background:rgba(94,224,160,.16);border:1px solid rgba(94,224,160,.35);display:flex;align-items:center;justify-content:center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7CE8B4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div style="font-size:19px;font-weight:600">Tudo feito por hoje</div><div style="font-size:13px;color:#9FB0C8">3 de 3 tarefas concluídas</div><div style="display:flex;gap:8px;margin-top:4px"><button class="pill2 p"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 5v14M5 12h14"></path></svg>Nova tarefa</button><button class="pill2">Ver concluídas</button></div></div></div></div><div class="sub" style="font-size:12px;margin-top:6px;max-width:393px"></div></div><div><div class="k" style="margin-bottom:8px;color:#C9D6EA">Vazio</div><div class="live" style="width:393.33px;height:273px;flex-shrink:0"><div class="c" style="width:393.33px;height:273px;gap:4px;padding:20px 22px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:22px;font-weight:600">Para hoje</span><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">0 / 0</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center"><div style="width:56px;height:56px;border-radius:50%;border:2px dashed rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#BBD3F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 5v14M5 12h14"></path></svg></div><div style="font-size:19px;font-weight:600">Nenhuma tarefa para hoje</div><div style="font-size:13px;color:#9FB0C8">Adicione algo ou aproveite o dia livre.</div><button class="pill2 p" style="margin-top:4px">Nova tarefa</button></div></div></div><div class="sub" style="font-size:12px;margin-top:6px;max-width:393px"></div></div><div><div class="k" style="margin-bottom:8px;color:#C9D6EA">Erro</div><div class="live" style="width:393.33px;height:273px;flex-shrink:0"><div class="c" style="width:393.33px;height:273px;gap:4px;padding:20px 22px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:22px;font-weight:600">Para hoje</span><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">— / —</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#9FB0C8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-8.5-3.7M5 12.9a10 10 0 0 1 5-2.7M19 12.9a10 10 0 0 0-2.7-1.9M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M2 2l20 20"></path></svg><div style="font-size:19px;font-weight:600">Não foi possível carregar</div><div style="font-size:13px;color:#9FB0C8">Suas tarefas continuam salvas.</div><button class="pill2" style="margin-top:4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg>Tentar de novo</button></div></div></div><div class="sub" style="font-size:12px;margin-top:6px;max-width:393px"></div></div><div><div class="k" style="margin-bottom:8px;color:#C9D6EA">Carregando</div><div class="live" style="width:393.33px;height:273px;flex-shrink:0"><div class="c" style="width:393.33px;height:273px;gap:4px;padding:20px 22px 14px;"><div class="sk" style="width:110px;height:22px;border-radius:8px;"></div><div style="display:flex;flex-direction:column;gap:20px;margin-top:14px"><div style="display:flex;gap:14px;align-items:center"><div class="sk" style="width:24px;height:24px;border-radius:8px;"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="sk" style="width:65%;height:15px;border-radius:8px;"></div><div class="sk" style="width:35%;height:11px;border-radius:8px;"></div></div></div><div style="display:flex;gap:14px;align-items:center"><div class="sk" style="width:24px;height:24px;border-radius:8px;"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="sk" style="width:65%;height:15px;border-radius:8px;"></div><div class="sk" style="width:35%;height:11px;border-radius:8px;"></div></div></div><div style="display:flex;gap:14px;align-items:center"><div class="sk" style="width:24px;height:24px;border-radius:8px;"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="sk" style="width:65%;height:15px;border-radius:8px;"></div><div class="sk" style="width:35%;height:11px;border-radius:8px;"></div></div></div></div></div></div><div class="sub" style="font-size:12px;margin-top:6px;max-width:393px">Skeleton</div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1279}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
