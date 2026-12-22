@@ -7,7 +7,7 @@ export interface DeviceProvider {
   /**
    * Applies a command and returns the device with its new state.
    * Throws `AppError('NOT_FOUND')` for an unknown id and `AppError('BAD_REQUEST')`
-   * when the device lacks the capability the command needs.
+   * when the device lacks the capability the command needs (use `assertDeviceAccepts`).
    */
   sendCommand(deviceId: string, command: DeviceCommand): Promise<Device>;
 }

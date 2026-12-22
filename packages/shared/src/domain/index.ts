@@ -3,17 +3,21 @@ export { TaskSchema, type Task } from './task.js';
 export {
   DEVICE_CAPABILITIES,
   DEVICE_TYPES,
+  DeviceActionSchema,
   DeviceCapabilitySchema,
   DeviceCommandSchema,
   DeviceSchema,
   DeviceStateSchema,
   DeviceTypeSchema,
+  deviceCommandProblem,
   type Device,
+  type DeviceAction,
   type DeviceCapability,
   type DeviceCommand,
   type DeviceState,
   type DeviceType,
 } from './device.js';
+export { INITIAL_SCENE_IDS, SceneSchema, type InitialSceneId, type Scene } from './scene.js';
 export {
   NowPlayingSchema,
   PLAYER_ACTIONS,

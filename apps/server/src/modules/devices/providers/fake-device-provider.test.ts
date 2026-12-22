@@ -20,4 +20,16 @@ describe('FakeDeviceProvider', () => {
         .temperature,
     ).toBe(22);
   });
+
+  it('refuses a color on a plug with a clear message and leaves it unchanged', async () => {
+    const provider = new FakeDeviceProvider();
+    const before = await provider.listDevices();
+    await expect(
+      provider.sendCommand('fake-plug-office', { command: 'color', value: '#00ff00' }),
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'Tomada do escritório não aceita mudança de cor.',
+    });
+    expect(await provider.listDevices()).toEqual(before);
+  });
 });
