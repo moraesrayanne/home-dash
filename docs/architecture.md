@@ -1,0 +1,110 @@
+# Arquitetura · Central Inteligente (Home Lab)
+
+> Cópia do documento original (Claude Docs `JjETfPtQjHiKjsRarcKudX`, 2026-12-14), com a seção "Diferenças entre os documentos" acrescentada. Quando o PRD e este documento divergirem, vale este.
+
+Tablet, PC e VPS conversam por um único servidor Node na VPS, que guarda todos os segredos, mantém cache das integrações e empurra mudanças por WebSocket. A Tuya é controlada pela nuvem no MVP; o controle local com Raspberry Pi fica para uma fase posterior.
+
+## Decisões
+
+| Tema | Decisão | Motivo |
+| --- | --- | --- |
+| Repositório | Monorepo com `web/`, `server/`, `agent/` e `shared/` (tipos TypeScript) | Os três compartilham o formato das mensagens |
+| Backend | Node + TypeScript + Fastify | Leve, tipado, com bom suporte a WebSocket |
+| Frontend | Vite + React + TypeScript, servido como arquivos estáticos | Já definido pela usuária |
+| Tempo real | Um WebSocket por cliente (tablet e agente do PC); o servidor envia só mudanças | O tablet não faz polling |
+| Banco | SQLite | Uma usuária, uma VPS, nada a administrar |
+| Segredos | Tokens do Google, Spotify, Tuya e ConnectLife só no servidor | Se o tablet for perdido, nada vaza |
+| Integrações | Um módulo por integração, atrás de interfaces (`TaskProvider`, `CalendarProvider`, `DeviceProvider`, `MusicProvider`) | Trocar o Google Tasks é mexer em um módulo |
+| Cache | O servidor guarda a última resposta de cada integração e a entrega na hora | A tela abre instantânea e sobrevive a uma API fora do ar |
+| IoT no MVP | Tuya pela nuvem, chamada pelo servidor | Decidido em 14/12/2026; controle local com Raspberry Pi fica para uma fase posterior, atrás do mesmo `DeviceProvider` |
+| Acesso | Tablet pelo domínio com login por senha; PC e VPS por Tailscale | A VPS é pública, então precisa de autenticação |
+| Deploy | Docker Compose na VPS, com Caddy fazendo o HTTPS | Isola o projeto do servidor de Project Zomboid que já roda lá |
+| Tablet | Fully Kiosk abrindo a URL; sem conexão, mostra aviso e os dados em cache | Sem app nativo |
+
+## Componentes
+
+| Componente | Onde roda | Responsabilidade |
+| --- | --- | --- |
+| `web` | Tablet (Fully Kiosk) | Desenha as telas, abre o WebSocket, envia comandos (luz, música, tarefa). Não guarda segredo nem regra de negócio |
+| `server` | VPS (Docker) | Autentica, fala com as APIs externas, mantém cache e estado, transmite mudanças, serve o frontend e as fotos |
+| `agent` | PC com Windows | Lê CPU, GPU, RAM e temperaturas a cada ~1 s e envia ao servidor pelo Tailscale; o PC inicia a conexão |
+| `shared` | Biblioteca do monorepo | Tipos das mensagens, das entidades e validação (por exemplo Zod), usados pelos três |
+
+Regras de fluxo: o tablet nunca chama uma API externa direto; o agente só envia dados e não recebe comandos; o servidor transmite métricas do PC ao tablet apenas enquanto a tela PC está aberta.
+
+## Integrações
+
+Os intervalos são propostas iniciais, ajustáveis por configuração.
+
+| Integração | Autenticação | Atualização | Cache |
+| --- | --- | --- | --- |
+| Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Últimos 14 dias de eventos |
+| Google Tasks | OAuth (mesmo login) | A cada 2 min; ao marcar uma tarefa, grava na hora | Lista atual |
+| Open-Meteo (clima) | Sem chave | A cada 15 min | Previsão por hora das próximas 12 h |
+| Spotify | OAuth, modo Development | Consulta a cada ~3 s enquanto o Spotify toca e o Início está visível | Última música |
+| Tuya (lâmpadas, tomadas) | Chaves do projeto Tuya Cloud | Consulta a cada ~10 s com a tela Casa aberta; comando enviado na hora | Estado de cada dispositivo |
+| Ar-condicionado (ConnectLife) | Conta ConnectLife | Igual à Tuya, após o teste do aparelho | Estado do aparelho |
+| Agente do PC | Token no cabeçalho, só pelo Tailscale | Envio de ~1 s | Última leitura; PC offline após ~5 s sem mensagens |
+| Fotos | Pasta no servidor | Lista lida ao abrir a tela Fotos | Miniaturas em 1920 px |
+
+## Mensagens do WebSocket
+
+Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos definidos em `shared/`.
+
+| Direção | `type` | Conteúdo |
+| --- | --- | --- |
+| Servidor → tablet | `snapshot` | Estado completo de todos os módulos, enviado ao conectar |
+| Servidor → tablet | `calendar.updated`, `tasks.updated`, `weather.updated` | Módulo atualizado |
+| Servidor → tablet | `device.updated` | Estado novo de uma lâmpada, tomada ou do ar-condicionado |
+| Servidor → tablet | `player.updated` | Música, progresso e estado do Spotify |
+| Servidor → tablet | `pc.metrics`, `pc.status` | Leitura do PC (só com a tela PC aberta) e online/offline |
+| Tablet → servidor | `view.changed` | Tela atual; define o que o servidor precisa atualizar e transmitir |
+| Tablet → servidor | `device.command` | Ligar, desligar, brilho, cor, cena |
+| Tablet → servidor | `task.toggle`, `task.add` | Concluir ou criar tarefa |
+| Tablet → servidor | `player.command` | Play, pausa, próxima, anterior |
+| Agente → servidor | `agent.metrics` | CPU, GPU, RAM, temperaturas, a cada ~1 s |
+| Ambos | `ping` / `pong` | Detecta conexão caída; o cliente reconecta sozinho com espera crescente |
+
+## Modelo de dados
+
+| Tabela | Campos principais | Uso |
+| --- | --- | --- |
+| `credentials` | `provider`, `access_token`, `refresh_token`, `expires_at` (criptografados) | Tokens de Google, Spotify, Tuya e ConnectLife |
+| `cache` | `key`, `payload` (JSON), `fetched_at` | Última resposta de cada integração |
+| `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON) | Catálogo de dispositivos e o que cada um aceita |
+| `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo |
+| `settings` | `key`, `value` | Cidade, limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos |
+| `photos` | `id`, `filename`, `added_at`, `width`, `height` | Fotos enviadas pela página de upload |
+| `metrics_history` | `ts`, `cpu`, `gpu`, `ram`, `cpu_temp`, `gpu_temp` | Gráficos da tela PC; mantém só as últimas horas |
+| `sessions` | `id`, `device_label`, `created_at`, `last_seen` | Logins ativos (tablet, celular) |
+
+Tarefas e eventos não têm tabela própria: o Google é a fonte e o servidor só mantém cache, o que facilita trocar o provedor de tarefas.
+
+## Segurança e deploy
+
+- Tokens criptografados no SQLite; a chave de criptografia fica em variável de ambiente, fora do repositório.
+- Login por senha longa (usuária única), com sessão longa (o tablet fica logado). O tablet não precisa do Tailscale.
+- O endpoint do agente só aceita conexões vindas do Tailscale e exige token.
+- Três containers: `server` (que também serve o frontend), `caddy` (HTTPS) e um volume para SQLite e fotos. Backup diário do volume.
+- Publicar o app OAuth do Google "Em produção", para o refresh token não expirar em 7 dias.
+
+## Pontos em aberto
+
+- [ ] Limites e renovação do plano gratuito da API da Tuya Cloud: verificar antes de implementar (spike E11-02).
+- [ ] Tuya: consulta periódica (proposta) ou assinar as mensagens de status da nuvem, que evitariam o polling (spike E11-02).
+- [ ] Notificação de aniversário no celular para eventos criados pela API: testar (spike E9-01).
+- [ ] Endpoints do Spotify disponíveis no modo Development: testar (spike E13-01).
+- [ ] Ar-condicionado pela ConnectLife: testar quando o aparelho chegar (spike E12-01).
+- [ ] Login do tablet: decidido, senha. Definir como recuperar o acesso se a senha for perdida (tarefa E3-01: CLI `reset-password`).
+
+## Diferenças entre os documentos
+
+Onde o PRD (2026-12-14) e a arquitetura divergem, vale a arquitetura:
+
+| Tema | PRD | Arquitetura (vale) |
+| --- | --- | --- |
+| Acesso do tablet | Tailscale entre tablet, PC e VPS | Tablet pelo domínio com login por senha; Tailscale só para PC e VPS |
+| Tuya | Controle local (`tuyapi`) pelo Tailscale ou nuvem | Nuvem no MVP; local numa fase posterior |
+| Pastas do monorepo | não define | `apps/web`, `apps/server`, `apps/agent`, `packages/shared` (ver `folder-structure.md`) |
+
+Os documentos antigos do repositório `home-lab` (MQTT, RabbitMQ, Hub com filas, PostgreSQL) foram **substituídos** por este desenho mais simples: não implemente nada daquilo.
