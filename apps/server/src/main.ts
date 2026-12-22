@@ -1,8 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { buildApp, installGracefulShutdown } from './app/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
+import { createCacheStore } from './platform/cache/index.js';
 import { openAndMigrate } from './platform/db/index.js';
 import { createLogger } from './platform/logger/index.js';
+import { IntegrationRunner, type IntegrationSpec } from './platform/scheduler/index.js';
+import { WsHub } from './platform/ws-hub/index.js';
 import pkg from '../package.json' with { type: 'json' };
 
 let config;
@@ -31,14 +34,30 @@ try {
   process.exit(1);
 }
 
-const app = await buildApp({
-  version: pkg.version,
-  webDir,
-  logger: createLogger({ level: config.logLevel }),
+const logger = createLogger({ level: config.logLevel });
+
+// The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
+// which screen a tablet opened. The module epics add their integrations to this list.
+const integrations: IntegrationSpec[] = [];
+const hub: WsHub = new WsHub({
+  logger,
+  snapshot: () => runner.snapshot(),
+  onViewChanged: (_client, view) => runner.onViewChanged(view),
 });
-app.addHook('onClose', () => {
+const runner = new IntegrationRunner({
+  integrations,
+  cache: createCacheStore(database.db),
+  hub,
+  logger,
+});
+
+const app = await buildApp({ version: pkg.version, webDir, logger, hub });
+app.addHook('onClose', async () => {
+  // Stop the polling first so nothing writes to the database while it closes.
+  await runner.stop();
   database.close();
 });
 installGracefulShutdown(app);
 await app.listen({ port: config.port, host: config.host });
+runner.start();
 console.log(`@hd/server ${pkg.version} listening on http://${config.host}:${config.port}`);
