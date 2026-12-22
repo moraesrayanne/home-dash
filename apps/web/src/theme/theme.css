@@ -52,7 +52,7 @@
 
   /* Status */
   --color-star: #f4d58a;
-  --color-warn: #f7cd8f;
+  --color-warn: #fae2be;
   --color-warn-fill: rgb(240 179 95 / 0.14);
   --color-warn-border: rgb(240 179 95 / 0.3);
   --color-warn-icon: #fad69f;
@@ -68,7 +68,7 @@
   --color-danger-border-30: rgb(255 140 140 / 0.3);
   --color-danger-border-32: rgb(255 140 140 / 0.32);
   --color-success: #5ee0a0;
-  --color-success-text: #a8f0cb;
+  --color-success-text: #cef7e2;
   --color-success-icon: #7ce8b4;
   --color-success-fill-12: rgb(94 224 160 / 0.12);
   --color-success-fill-16: rgb(94 224 160 / 0.16);
@@ -361,14 +361,20 @@
     font-size: 14px;
     letter-spacing: -0.08px;
   }
-  /* Reduced motion: skeleton and spinner stop (CONTRIBUTING). */
+  /*
+   * Reduced motion (CONTRIBUTING): every animation and transition ends at once, without delay.
+   * Covers CSS only; motion driven by JavaScript must check the preference itself.
+   */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.001ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
     }
   }
 }

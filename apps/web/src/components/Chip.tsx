@@ -7,7 +7,7 @@ type Tone = 'neutral' | 'danger' | 'warn' | 'success';
 const TONES: Record<Tone, { box: string; dot: string }> = {
   neutral: { box: 'bg-ink-a55 text-text-chip', dot: 'bg-accent' },
   danger: { box: 'bg-danger-fill-18 text-danger-text', dot: 'bg-danger' },
-  warn: { box: 'bg-warn-fill text-warn', dot: 'bg-warn' },
+  warn: { box: 'bg-warn-fill text-warn', dot: 'bg-warn-icon' },
   success: { box: 'bg-success-fill-16 text-success-text', dot: 'bg-success' },
 };
 

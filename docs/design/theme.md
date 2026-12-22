@@ -40,12 +40,16 @@ Valores ajustados em relação ao design original (a razão é a medida no pico 
 | `text-secondary` | `#9FB0C8` | `#C8D4E6` | 4,5:1 |
 | `text-nav` | `#A9BAD2` | `#D0DBEB` | 4,9:1 |
 | `text-accent` | `#6AA7FF` | `#B9D5FF` | 4,6:1 |
-| `warn` | `#F0B35F` | `#F7CD8F` | 4,6:1 |
+| `warn` | `#F0B35F` | `#FAE2BE` | acima de 4,5:1; 4,6:1 sobre `warn-fill` |
 | `warn-icon` | `#F5C47A` | `#FAD69F` | acima de 4,5:1 |
 | `info-icon` | `#8DB8FF` | `#BCD5FF` | 4,6:1 |
 | `text-chip` | `#BBD3F7` | `#D2E3FB` | 5,2:1 |
 | `danger-text` | `#FFC0C0` | `#FFD6D6` | 5,1:1 |
 | `danger-text-soft` | `#FFD0D0` | `#FFDCDC` | acima de 5,1:1 (mantém-se mais claro que `danger-text`) |
+| `success-text` | `#A8F0CB` | `#CEF7E2` | acima de 4,5:1; 4,6:1 sobre `success-fill-16` |
+
+> [!NOTE]
+> Na E2-08 a medição passou a incluir o texto sobre os preenchimentos de estado (chip, alerta, botão), que clareiam o fundo. `warn` (que estava em `#F7CD8F`) e `success-text` ficavam em 3,9:1 e 4,0:1 no pico do brilho e foram clareados, pela mesma regra da opção B. O início do degradê do hero (`hero-from`) continua abaixo do mínimo: veja as pendências em [`quality.md`](../quality.md).
 
 Regras que ficam:
 

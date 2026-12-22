@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import { useId, type ButtonHTMLAttributes } from 'react';
 import { CONTROL_STATES, FOCUS_RING, TOUCH_TARGET, cx } from './cx.js';
 import { Spinner } from './Spinner.js';
 
@@ -14,6 +14,9 @@ type ToggleProps = Omit<
   size?: 'lg' | 'sm';
   // Command sent and not confirmed yet: the knob becomes a spinner and clicks are ignored.
   pending?: boolean;
+  // Description read while pending. The toggle has no room for visible text: the row that holds
+  // it must show the same words, since with reduced motion the spinner is still.
+  pendingLabel?: string;
 };
 
 // Switch (DS_06). Real button with role="switch", so Space and Enter work. The state is also
@@ -24,13 +27,16 @@ export function Toggle({
   label,
   size = 'lg',
   pending = false,
+  pendingLabel = 'Enviando',
   disabled,
   className,
   onClick,
+  'aria-describedby': describedBy,
   ...rest
 }: ToggleProps) {
   const large = size === 'lg';
   const knob = large ? 24 : 20;
+  const pendingId = useId();
   return (
     <button
       type="button"
@@ -38,6 +44,7 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       aria-busy={pending || undefined}
+      aria-describedby={cx(describedBy, pending && pendingId) || undefined}
       disabled={disabled}
       onClick={(event) => {
         onClick?.(event);
@@ -67,6 +74,11 @@ export function Toggle({
       >
         {pending ? <Spinner size={knob} /> : null}
       </span>
+      {pending ? (
+        <span id={pendingId} className="sr-only">
+          {pendingLabel}
+        </span>
+      ) : null}
     </button>
   );
 }

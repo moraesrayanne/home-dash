@@ -26,6 +26,7 @@ Tecnologias: Yarn 4 workspaces, TypeScript, Vite + React, Fastify, SQLite, WebSo
 | [Estrutura de pastas](docs/folder-structure.md) | Onde cada coisa fica |
 | [Guia das issues](docs/issue-guide.md) | Como escrever issues |
 | [Orquestração](docs/orchestration.md) | Como a sessão orquestradora abre sessões por issue |
+| [Qualidade](docs/quality.md) | Regras de acessibilidade e como testar |
 | [Design](docs/design/README.md) | Mapa das telas e do design system |
 | [Contribuindo](CONTRIBUTING.md) | Fluxo de branches, commits e PRs |
 

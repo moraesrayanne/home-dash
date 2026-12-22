@@ -45,3 +45,33 @@ export const DeviceCommandSchema = z.discriminatedUnion('command', [
   z.object({ command: z.literal('temperature'), value: z.number().min(16).max(30) }),
 ]);
 export type DeviceCommand = z.infer<typeof DeviceCommandSchema>;
+
+/**
+ * One command aimed at one device: the payload of `device.command` and each step of a scene.
+ * Flat on purpose: `{ deviceId, command, value }`.
+ */
+export const DeviceActionSchema = z
+  .object({ deviceId: z.string().min(1) })
+  .and(DeviceCommandSchema);
+export type DeviceAction = z.infer<typeof DeviceActionSchema>;
+
+/** What each command does, in pt-BR, to complete "<device> não aceita ...". */
+const COMMAND_LABELS: Record<DeviceCommand['command'], string> = {
+  power: 'ligar e desligar',
+  brightness: 'ajuste de brilho',
+  color: 'mudança de cor',
+  temperature: 'ajuste de temperatura',
+};
+
+/**
+ * Checks a command against what the device accepts. Returns the reason for the refusal, in
+ * pt-BR and ready to show, or undefined when the command is fine. Works for any provider:
+ * each command needs the capability of the same name.
+ */
+export function deviceCommandProblem(
+  device: Pick<Device, 'name' | 'capabilities'>,
+  { command }: DeviceCommand,
+): string | undefined {
+  if (device.capabilities.includes(command)) return undefined;
+  return `${device.name} não aceita ${COMMAND_LABELS[command]}.`;
+}

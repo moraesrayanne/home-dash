@@ -55,13 +55,13 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | --- | --- | --- |
 | Servidor → tablet | `snapshot` | Estado completo de todos os módulos, enviado ao conectar |
 | Servidor → tablet | `calendar.updated`, `tasks.updated`, `weather.updated` | Módulo atualizado |
-| Servidor → tablet | `device.updated` | Estado novo de uma lâmpada, tomada ou do ar-condicionado |
+| Servidor → tablet | `device.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com a lista completa de dispositivos em `data`; o tablet guarda só a última mensagem de cada tipo |
 | Servidor → tablet | `player.updated` | Música, progresso e estado do Spotify |
 | Servidor → tablet | `pc.metrics`, `pc.status` | Leitura do PC (só com a tela PC aberta) e online/offline |
 | Servidor → tablet | `settings.updated` | Configurações do painel alteradas (também vão no `snapshot`, chave `settings`) |
 | Servidor → tablet | `notice` | Aviso por cima da tela: `level` (`info`, `success`, `warn`, `error`), `text` (até 140 caracteres) e `durationMs` opcional (2 a 30 s) |
 | Tablet → servidor | `view.changed` | Tela atual; define o que o servidor precisa atualizar e transmitir |
-| Tablet → servidor | `device.command` | Ligar, desligar, brilho, cor, cena |
+| Tablet → servidor | `device.command` | `{ deviceId, command, value }`: ligar/desligar, brilho, cor ou temperatura de um dispositivo. A mensagem que aciona uma cena entra com a execução (E11-05) |
 | Tablet → servidor | `task.toggle`, `task.add` | Concluir ou criar tarefa |
 | Tablet → servidor | `player.command` | Play, pausa, próxima, anterior |
 | Agente → servidor | `agent.metrics` | CPU, GPU, RAM, temperaturas, a cada ~1 s |
@@ -73,8 +73,8 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | --- | --- | --- |
 | `credentials` | `provider`, `access_token`, `refresh_token`, `expires_at` (criptografados) | Tokens de Google, Spotify, Tuya e ConnectLife |
 | `cache` | `key`, `payload` (JSON), `fetched_at` | Última resposta de cada integração |
-| `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON) | Catálogo de dispositivos e o que cada um aceita |
-| `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo |
+| `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON: lista) | Catálogo de dispositivos e o que cada um aceita |
+| `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo; criadas uma vez, por migração, sem ações |
 | `settings` | `key`, `value` | Cidade, limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos |
 | `photos` | `id`, `filename`, `added_at`, `width`, `height` | Fotos enviadas pela página de upload |
 | `metrics_history` | `ts`, `cpu`, `gpu`, `ram`, `cpu_temp`, `gpu_temp` | Gráficos da tela PC; mantém só as últimas horas |

@@ -5,7 +5,10 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 }
 
 // Keyboard focus ring shared by every interactive component (CONTRIBUTING: visible focus).
-export const FOCUS_RING = 'outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent';
+// The light accent (text-accent), not `accent`: the ring needs 3:1 against the background glows and
+// `accent` only reaches 2.2:1 there (theme/contrast.test.ts).
+export const FOCUS_RING =
+  'outline-offset-2 focus-visible:outline-2 focus-visible:outline-text-accent';
 
 // The design draws some controls at 36 to 52 px. The clickable area is always at least
 // --touch-target (56 px): an invisible pseudo-element grows the hit area without changing the
