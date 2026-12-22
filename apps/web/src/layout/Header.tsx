@@ -1,3 +1,4 @@
+import { GoogleNotice } from '../accounts/index.js';
 import { ConnectionNotice } from '../connection/index.js';
 import { ClockBlock, GreetingBlock } from '../home/HomeHeader.js';
 
@@ -14,6 +15,9 @@ export function Header() {
       <div className="flex min-w-0 items-center gap-16">
         <div data-slot="connection" className="flex min-w-0 items-center gap-18">
           <ConnectionNotice />
+        </div>
+        <div data-slot="google" className="flex min-w-0 items-center">
+          <GoogleNotice />
         </div>
         <div data-slot="clock">
           <ClockBlock />

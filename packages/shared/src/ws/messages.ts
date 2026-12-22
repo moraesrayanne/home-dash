@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ConnectionsSchema } from '../connections/connections.js';
 import { DeviceActionSchema, DeviceSchema } from '../domain/device.js';
 import { PcMetricsSchema } from '../domain/pc.js';
 import { SettingsSchema } from '../settings/settings.js';
@@ -68,6 +69,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('pc.metrics', data),
   envelope('pc.status', data),
   envelope('settings.updated', SettingsSchema),
+  envelope('connections.updated', ConnectionsSchema),
   envelope('notice', NoticePayloadSchema),
   ping,
   pong,

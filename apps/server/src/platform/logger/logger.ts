@@ -24,6 +24,10 @@ export const REDACTED_KEYS = [
   'accessToken',
   'refreshToken',
   'secret',
+  'client_secret',
+  'clientSecret',
+  'code_verifier',
+  'codeVerifier',
   'password',
   'encryptionKey',
 ] as const;

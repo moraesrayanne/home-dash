@@ -56,6 +56,21 @@ A página `/fotos/enviar` (`apps/web/src/photos/`) é para o celular, em uma col
 - As fotos vão uma de cada vez. O resumo ("2 de 5 concluídas") fica numa região viva, junto de uma barra de progresso.
 - "Tentar de novo" só aparece quando repetir pode resolver (sem conexão, limite de envios), nunca para um arquivo corrompido.
 
+## Conexões (E6-02)
+
+A página `/conexoes` (`apps/web/src/accounts/`) fica dentro do layout das abas, em uma coluna de até 640 px. O `AzulConfig` não tem uma seção para contas: esta é a proposta, só com tokens e componentes existentes, **a validar com a mantenedora**. Nenhuma aba leva a ela: abre pelo endereço ou pelo aviso do cabeçalho.
+
+| Estado | `Chip` | Ação |
+| --- | --- | --- |
+| Sem credenciais no servidor | neutro, `info`: "Não configurado" | nenhuma |
+| Desconectado | neutro, `info`: "Desconectado" | "Conectar conta" |
+| Conectado | `success`, `check`: "Conectado" | "Desconectar", com confirmação |
+| Revogado ou expirado | `warn`, `alert`: "Precisa reconectar" | "Reconectar conta" |
+
+- **Erro no retorno do Google:** `InlineAlert` `warn` no cartão, com o motivo e o que fazer. Aparece uma vez; o endereço é limpo.
+- **Confirmação:** "Cancelar" ocupa o lugar de "Desconectar", então um toque duplo cancela em vez de confirmar.
+- **Aviso no cabeçalho** (`GoogleNotice`), em todas as abas, só em "Precisa reconectar": `Chip` `warn` "Google desconectado. Reconectar", que leva à página. Dá lugar ao aviso de conexão com o servidor.
+
 ## Regras que valem para todos
 
 - **Alvo de toque de 56 px** (`--touch-target`): o desenho continua com 36 a 52 px; um pseudo-elemento invisível amplia a área clicável (`TOUCH_TARGET` em `cx.ts`).

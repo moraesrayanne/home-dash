@@ -109,6 +109,43 @@ describe('loadConfig', () => {
     ).toEqual(['10.0.0.0/8', '192.168.1.5/32']);
   });
 
+  describe('google', () => {
+    const google = { HD_GOOGLE_CLIENT_ID: 'id', HD_GOOGLE_CLIENT_SECRET: 'hidden-value' };
+
+    it('is optional, and uses the address of yarn dev by default', () => {
+      expect(loadConfig(prod).google).toBeUndefined();
+      expect(loadConfig({ ...google, HD_ENCRYPTION_KEY: KEY }).google).toEqual({
+        clientId: 'id',
+        clientSecret: 'hidden-value',
+        publicUrl: 'http://localhost:5173',
+      });
+    });
+
+    it('needs both values, the encryption key and, in production, the public address', () => {
+      expect(problemsOf({ HD_GOOGLE_CLIENT_ID: 'id' })).toEqual([
+        expect.stringMatching(/^HD_GOOGLE_CLIENT_SECRET:/),
+        expect.stringMatching(/^HD_ENCRYPTION_KEY:/),
+      ]);
+      expect(problemsOf({ ...prod, ...google })).toEqual([
+        expect.stringMatching(/^HD_PUBLIC_URL:/),
+      ]);
+      const config = loadConfig({
+        ...prod,
+        ...google,
+        HD_PUBLIC_URL: 'https://panel.example.com/',
+      });
+      expect(config.google?.publicUrl).toBe('https://panel.example.com');
+      expect(JSON.stringify(redactConfig(config))).not.toContain('hidden-value');
+    });
+
+    it.each(['panel.example.com', 'http://panel.example.com', 'https://panel.example.com/x'])(
+      'rejects the address %s',
+      (value) => {
+        expect(problemsOf({ HD_PUBLIC_URL: value })[0]).toMatch(/^HD_PUBLIC_URL:/);
+      },
+    );
+  });
+
   it('reports every problem at once', () => {
     expect(problemsOf({ HD_PORT: 'x', HD_LOG_LEVEL: 'y' })).toHaveLength(2);
   });

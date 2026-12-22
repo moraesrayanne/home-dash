@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "build": "node build.mjs",
     "cli": "tsx src/cli/main.ts",
     "typecheck": "yarn run -T tsc --noEmit",
@@ -32,6 +32,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
+    "msw": "^3.0.13",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2",
     "ws": "^8.23.4"

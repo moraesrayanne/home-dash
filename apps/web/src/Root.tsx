@@ -1,3 +1,4 @@
+import { CONNECTIONS_PATH } from '@hd/shared';
 import { useCallback, useState } from 'react';
 import { App } from './App.js';
 import { SessionGate, SessionProvider, useSession } from './auth/index.js';
@@ -9,6 +10,9 @@ import { createAppRouter } from './router.js';
 import { useViewReporter, WsProvider, type WsClient } from './ws/index.js';
 
 type Router = ReturnType<typeof createAppRouter>;
+/** Pages opened by their address, which no tab leads to: a login asked by one goes back to it. */
+const KEPT_AFTER_LOGIN = [UPLOAD_PATH, CONNECTIONS_PATH] as const;
+
 type RootProps = { router?: Router; wsClient?: WsClient };
 
 // Inside the WebSocket provider so the router's view changes reach the client.
@@ -23,12 +27,12 @@ function ConnectedApp({ router }: { router: Router }) {
 /** The whole app. The WebSocket lives inside the gate: it connects on login and closes on logout. */
 export function Root({ router: given, wsClient }: RootProps) {
   const [router] = useState(() => given ?? createAppRouter());
-  // A login lands on the Início, whatever the tab was. The upload page is the exception: it is
-  // opened by its address on the phone and no tab leads to it. The address is only compared with
-  // that known path, never used as the destination.
+  // A login lands on the Início, whatever the tab was. The address is only compared with
+  // the known exceptions, never used as the destination.
   const openAfterLogin = useCallback(() => {
     const { pathname } = router.history.location;
-    void router.navigate({ to: pathname === UPLOAD_PATH ? UPLOAD_PATH : '/', replace: true });
+    const to = KEPT_AFTER_LOGIN.find((path) => path === pathname) ?? '/';
+    void router.navigate({ to, replace: true });
   }, [router]);
   return (
     <SessionProvider onLogin={openAfterLogin}>

@@ -44,6 +44,20 @@ const isValidTimeZone = (value: string): boolean => {
 const isValidKey = (value: string): boolean =>
   /^[A-Za-z0-9+/]+={0,2}$/.test(value) && Buffer.from(value, 'base64').length === KEY_BYTES;
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+/** An origin (`https://panel.example.com`), nothing after it. Plain HTTP only on this computer. */
+const isPublicOrigin = (value: string): boolean => {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  const secure =
+    url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname));
+  return secure && url.href === `${url.origin}/`;
+};
+
+/** Where `yarn dev` serves the panel. */
+const DEV_PUBLIC_URL = 'http://localhost:5173';
+
 const EnvSchema = z.object({
   NODE_ENV: z.string().optional(),
   HD_ENV: z.enum(['sim', 'real'], { error: 'must be "sim" or "real"' }).optional(),
@@ -79,9 +93,25 @@ const EnvSchema = z.object({
   HD_TRUST_PROXY: z
     .enum(['true', 'false'], { error: 'must be "true" or "false"' })
     .default('false'),
+  HD_PUBLIC_URL: z
+    .string()
+    .refine(isPublicOrigin, {
+      error: 'must be an https:// origin without a path (http:// only for localhost)',
+    })
+    .optional(),
+  HD_GOOGLE_CLIENT_ID: z.string().trim().min(1, { error: 'must not be blank' }).optional(),
+  HD_GOOGLE_CLIENT_SECRET: z.string().trim().min(1, { error: 'must not be blank' }).optional(),
 });
 
 export type LogLevel = z.infer<typeof EnvSchema>['HD_LOG_LEVEL'];
+
+export interface GoogleConfig {
+  clientId: string;
+  /** Never log it. */
+  clientSecret: string;
+  /** Origin of the panel; the return address registered at Google starts with it. */
+  publicUrl: string;
+}
 
 export interface Config {
   /** `sim` uses fake providers and needs no credentials; `real` is production. */
@@ -100,6 +130,8 @@ export interface Config {
   trustProxy: boolean;
   /** CIDR ranges the PC agent may connect from. Tailscale by default (plus loopback in sim). */
   agentNetworks: string[];
+  /** Absent without the HD_GOOGLE_* variables: the panel then says "not configured". */
+  google: GoogleConfig | undefined;
 }
 
 export class ConfigError extends Error {
@@ -159,6 +191,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw new ConfigError(['HD_DB_PATH: must not contain ".."']);
   }
 
+  const google = googleConfig(e);
+
   return {
     mode,
     host: e.HD_HOST,
@@ -172,6 +206,34 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     sessionDays: e.HD_SESSION_DAYS,
     trustProxy: e.HD_TRUST_PROXY === 'true',
     agentNetworks,
+    google,
+  };
+}
+
+function googleConfig(e: z.infer<typeof EnvSchema>): GoogleConfig | undefined {
+  const { HD_GOOGLE_CLIENT_ID: clientId, HD_GOOGLE_CLIENT_SECRET: clientSecret } = e;
+  if (clientId === undefined && clientSecret === undefined) return undefined;
+
+  const problems: string[] = [];
+  if (clientId === undefined) {
+    problems.push('HD_GOOGLE_CLIENT_ID: required with HD_GOOGLE_CLIENT_SECRET');
+  }
+  if (clientSecret === undefined) {
+    problems.push('HD_GOOGLE_CLIENT_SECRET: required with HD_GOOGLE_CLIENT_ID');
+  }
+  if (e.HD_ENCRYPTION_KEY === undefined) {
+    problems.push('HD_ENCRYPTION_KEY: required with HD_GOOGLE_* (it encrypts the stored token)');
+  }
+  if (e.HD_PUBLIC_URL === undefined && e.NODE_ENV === 'production') {
+    problems.push('HD_PUBLIC_URL: required with HD_GOOGLE_* in production');
+  }
+  if (clientId === undefined || clientSecret === undefined || problems.length > 0) {
+    throw new ConfigError(problems);
+  }
+  return {
+    clientId,
+    clientSecret,
+    publicUrl: new URL(e.HD_PUBLIC_URL ?? DEV_PUBLIC_URL).origin,
   };
 }
 
@@ -180,5 +242,7 @@ export function redactConfig(config: Config): Record<string, unknown> {
   return {
     ...config,
     encryptionKey: config.encryptionKey === undefined ? undefined : '[redacted]',
+    google:
+      config.google === undefined ? undefined : { ...config.google, clientSecret: '[redacted]' },
   };
 }

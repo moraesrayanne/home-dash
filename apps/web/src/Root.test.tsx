@@ -1,4 +1,4 @@
-import { apiError, type AuthState } from '@hd/shared';
+import { apiError, type AuthState, CONNECTIONS_PATH } from '@hd/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -141,6 +141,13 @@ describe('route protection', () => {
     expect(await uploadHeading()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(UPLOAD_PATH);
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('a login asked by the connections page goes back to it', async () => {
+    const { router } = renderAt(CONNECTIONS_PATH);
+    await tryPassword();
+    expect(await screen.findByRole('heading', { name: 'Conexões' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(CONNECTIONS_PATH);
   });
 
   it('a session that ends on the upload page comes back to it after the login', async () => {

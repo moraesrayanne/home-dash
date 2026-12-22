@@ -19,6 +19,10 @@ services:
       HD_TIMEZONE: ${HD_TIMEZONE:-}
       HD_LOG_LEVEL: ${HD_LOG_LEVEL:-}
       HD_SESSION_DAYS: ${HD_SESSION_DAYS:-}
+      HD_GOOGLE_CLIENT_ID: ${HD_GOOGLE_CLIENT_ID:-}
+      HD_GOOGLE_CLIENT_SECRET: ${HD_GOOGLE_CLIENT_SECRET:-}
+      # Origin of the return address registered at Google.
+      HD_PUBLIC_URL: https://${HD_DOMAIN:-localhost}
       # The server is reachable only through Caddy, so its forwarded headers can be trusted.
       HD_TRUST_PROXY: 'true'
     volumes:
