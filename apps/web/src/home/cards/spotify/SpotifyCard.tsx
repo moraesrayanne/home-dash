@@ -1,6 +1,7 @@
 import { cx } from '../../../components/cx.js';
 import { Skeleton } from '../../../components/index.js';
 import { CardShell } from '../CardShell.js';
+import { SkeletonRows } from '../SkeletonRows.js';
 import type { CardProps } from '../types.js';
 import { SpotifyContent } from './SpotifyContent.js';
 
@@ -28,14 +29,21 @@ export function SpotifyCard({ status, data, mode, onRetry, className }: CardProp
       }}
       skeleton={
         <>
-          <div className="flex gap-14">
+          <div className="flex shrink-0 items-center gap-16">
             <Skeleton width={76} height={76} radius={14} />
-            <div className="flex flex-1 flex-col gap-8">
+            <div className="flex flex-1 flex-col gap-10">
               <Skeleton width="80%" height={20} />
               <Skeleton width="50%" height={14} />
             </div>
           </div>
-          <Skeleton width="100%" height={4} radius={2} />
+          <SkeletonRows className="justify-end gap-14">
+            <Skeleton height={4} radius={2} />
+            <div className="flex w-full shrink-0 items-center justify-center gap-14">
+              {[40, 44, 52, 44, 40].map((size, index) => (
+                <Skeleton key={index} width={size} height={size} radius={size / 2} />
+              ))}
+            </div>
+          </SkeletonRows>
         </>
       }
     >
