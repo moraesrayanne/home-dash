@@ -27,17 +27,22 @@ export function CasaCard({ status, data, mode, onRetry, className }: CardProps<C
         description: 'Não foi possível falar com os dispositivos agora.',
       }}
       skeleton={
-        <>
-          <div className="flex items-center gap-12">
+        <div className="flex min-h-0 flex-1 flex-col justify-between">
+          <div className="flex items-center gap-14">
             <Skeleton width={48} height={48} radius={14} />
-            <div className="flex flex-1 flex-col gap-6">
+            <div className="flex flex-1 flex-col gap-8">
               <Skeleton width="60%" height={16} />
               <Skeleton width="40%" height={12} />
             </div>
             <Skeleton width={56} height={32} radius={16} />
           </div>
-          <Skeleton width="100%" height={6} radius={3} />
-        </>
+          <Skeleton height={6} radius={3} />
+          <div className="flex gap-12">
+            {[0, 1, 2, 3, 4].map((color) => (
+              <Skeleton key={color} width={30} height={30} radius={15} />
+            ))}
+          </div>
+        </div>
       }
     >
       <CasaContent data={data} mode={mode} />

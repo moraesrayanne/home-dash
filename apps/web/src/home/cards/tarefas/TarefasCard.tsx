@@ -1,6 +1,7 @@
 import { cx } from '../../../components/cx.js';
 import { Skeleton } from '../../../components/index.js';
 import { CardShell } from '../CardShell.js';
+import { SkeletonRows } from '../SkeletonRows.js';
 import type { CardProps } from '../types.js';
 import { TarefasContent } from './TarefasContent.js';
 
@@ -24,17 +25,17 @@ export function TarefasCard({ status, data, mode, onRetry, className }: CardProp
       }}
       error={{ title: 'Não foi possível carregar', description: 'Suas tarefas continuam salvas.' }}
       skeleton={
-        <>
+        <SkeletonRows className="gap-20">
           {[0, 1, 2].map((row) => (
-            <div key={row} className="flex items-center gap-12">
-              <Skeleton width={24} height={24} radius={8} />
-              <div className="flex flex-1 flex-col gap-4">
+            <div key={row} className="flex w-full shrink-0 items-center gap-14">
+              <Skeleton width={24} height={24} />
+              <div className="flex flex-1 flex-col gap-6">
                 <Skeleton width="65%" height={15} />
                 <Skeleton width="35%" height={11} />
               </div>
             </div>
           ))}
-        </>
+        </SkeletonRows>
       }
     >
       <TarefasContent data={data} mode={mode} />
