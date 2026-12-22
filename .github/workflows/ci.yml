@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 # Actions are pinned by commit SHA (the tag stays in the comment for Dependabot).
-# New jobs (Docker image build, E2E) must be added to `needs` of `ci-ok`.
+# New jobs (E2E) must be added to `needs` of `ci-ok`.
 jobs:
   changes:
     name: changes
@@ -25,6 +25,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      image: ${{ steps.image.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,29 @@ jobs:
               - '!.github/ISSUE_TEMPLATE/**'
               - '!.github/PULL_REQUEST_TEMPLATE/**'
               - '!.github/pull_request_template.md'
+      # What the image and the stack are made of. Other code runs `docker` only after the merge.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: image
+        with:
+          filters: |
+            image:
+              - '.dockerignore'
+              - '.github/workflows/ci.yml'
+              - '.yarnrc.yml'
+              - '.yarn/releases/**'
+              - '**/package.json'
+              - 'yarn.lock'
+              - 'apps/server/Dockerfile'
+              - 'apps/server/build.mjs'
+              - 'apps/server/drizzle/**'
+              - 'apps/server/src/main.ts'
+              - 'apps/server/src/cli/**'
+              - 'apps/server/src/modules/photos/**'
+              - 'apps/server/src/platform/config/**'
+              - 'apps/web/index.html'
+              - 'apps/web/vite.config.ts'
+              - 'deploy/**'
+              - 'tools/deploy/**'
 
   pr-title:
     name: pr-title
@@ -102,10 +126,42 @@ jobs:
       - run: yarn test
       - run: yarn build
 
+  # Builds the production image and proves the whole stack (tools/deploy/smoke.mjs): on a PR that
+  # changes what they are made of, on every PR to main, and on develop after any code change.
+  docker:
+    name: docker
+    needs: changes
+    if: >-
+      needs.changes.outputs.image == 'true' ||
+      (needs.changes.outputs.code == 'true' &&
+      (github.event_name == 'push' || github.base_ref == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Lint the shell scripts
+        run: shellcheck deploy/*.sh
+      # The value only satisfies the required variable: the build does not receive it.
+      - name: Build the image and pull Caddy
+        working-directory: deploy
+        env:
+          HD_ENCRYPTION_KEY: not-used-by-the-build
+        run: |
+          docker compose pull --quiet caddy &
+          docker compose build
+          wait
+      - name: Start the stack and check it
+        run: node tools/deploy/smoke.mjs
+
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, pr-title, gitleaks, quality]
+    needs: [changes, pr-title, gitleaks, quality, docker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

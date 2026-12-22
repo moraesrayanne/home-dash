@@ -88,7 +88,7 @@ A grade e os cinco cartões ficam em `apps/web/src/home/`. Cada cartão tem a su
 - **Erro:** aviso discreto (`InlineAlert`) dentro do cartão; os outros seguem. O botão de tentar de novo só aparece se houver `onRetry`.
 - **Status vindo do hub:** um cartão com conteúdo real lê `status`, `data` e `cause` da integração (no Clima eles vêm de uma requisição do próprio aparelho, veja abaixo). Os que ainda são provisórios seguem a regra antiga: com mensagem recebida o cartão fica `ready` (e continua assim se a conexão cair); sem mensagem fica `loading` e passa a `error` quando o cliente WebSocket desiste (`offline`).
 - **Modo da tela** (`home-mode.ts`): `loading` (todos carregando), `offline` (sem internet, com o chip no cabeçalho), `night` (das 21h às 4h59 em America/Sao_Paulo) e `day`. Dia livre e dia cheio não são modos: vêm do status e do conteúdo dos cartões.
-- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`. Para o Clima há também `clima-sol` (e as outras variações), `clima-antigo`, `clima-simulado`, `clima-local-aguardando`, `clima-local-pedindo`, `clima-local-indisponivel` e `clima-local-bloqueado`, com leituras inventadas (`weather-samples.ts`).
+- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`. Para o Clima há também `clima-sol` (e as outras variações), `clima-antigo`, `clima-simulado`, `clima-local-aguardando`, `clima-local-pedindo`, `clima-local-indisponivel` e `clima-local-bloqueado`, com leituras inventadas (`weather-samples.ts`). Para as Tarefas, `tarefas-normal`, `muitas`, `texto-longo`, `desfazer`, `tudo-feito`, `vazio`, `erro`, `carregando`, `antigo`, `reconectar`, `desconectado`, `sem-acesso` e `nao-configurado` (sempre com o prefixo `tarefas-`), com tarefas inventadas (`task-samples.ts`). Nas prévias os toques não enviam nada.
 
 ## Cartão Clima (E8-02)
 
@@ -111,3 +111,23 @@ Em `home/cards/clima/`. Segue o [DS_08](design-system/DS_08_Cartao_Clima.dc.html
 - **"Agora":** repete a leitura atual; se ela é antiga, mostra a previsão desta hora.
 - **Chance de chuva:** só quando chove (chuva, noite com chuva e tempestade), para a hora em andamento.
 - **Link do crédito:** com mouse ou teclado abre outra aba. Com toque ou caneta não abre nada, porque no quiosque não haveria como voltar: um aviso na tela mostra o crédito.
+
+## Cartão Tarefas (E7-03)
+
+Em `home/cards/tarefas/`, com o estado em `apps/web/src/tasks/`. Segue o [DS_11](design-system/DS_11_Cartao_Tarefas.dc.html) e desenha a própria moldura, sem o `CardShell`. O que muda em relação ao design, **a validar com a mantenedora**:
+
+| Tema | No design | No código | Motivo |
+| --- | --- | --- | --- |
+| Altura da linha | 46 px, "mínimo" | 56 px | A linha inteira é o alvo de toque, sem invadir a vizinha |
+| Borda da caixa | `white-a28` | `white-a60` | 3:1, como no campo de texto |
+| Texto concluído | opacidade .6 | `text-secondary` riscado | 4,5:1 |
+| Carregando | bloco no lugar do título | título visível | Igual aos outros quatro cartões |
+| Erro | "Tentar de novo" | sem botão | Ainda não há comando para pedir a lista de novo |
+| Desfazer, voltar, dado antigo, conta do Google | não desenhados | no cabeçalho ou logo abaixo dele | |
+| Nova tarefa | campo dentro do cartão da Agenda (`Ag_tk_nova`) | janela no topo da tela, no estilo do `Ag_NovoCompromisso` | No Início o cartão fica onde o teclado virtual abre |
+
+- **Concluir:** a tela muda no toque. A linha fica 0,7 s no lugar antes de descer, para nenhuma outra entrar embaixo do dedo, e "Desfazer" aparece por 6 s. Tocar numa concluída reabre.
+- **Espera pelo servidor:** uma lista que ainda não traz a mudança é ignorada. Em 10 s sem confirmação, ou com um aviso de erro junto de uma lista sem a mudança, a tela volta atrás. Vai um comando por vez para cada tarefa: desfazer cedo espera a resposta do primeiro.
+- **Sem conexão**, ou com o Google a reconectar, nada muda e um aviso explica.
+- **Nova tarefa:** a janela só fecha quando a lista traz uma tarefa nova com aquele título; se falhar, o texto continua lá.
+- **Alvo do "+" e do "Desfazer":** 56 px, deslocado 6 px para cima (`HEADER_TARGET`), para terminar onde a primeira linha começa.

@@ -3,13 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { createAppRouter, createTestHistory } from '../router.js';
 import { ToastProvider } from '../notices/index.js';
+import { TasksProvider } from '../tasks/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
 import { OFFLINE_AFTER_MS } from '../ws/client.js';
 import { createWsClient, WsProvider } from '../ws/index.js';
 import { RECONNECTING_NOTICE_AFTER_MS } from './use-connection-notice.js';
 import { RELOAD_AFTER_MS, useOutageRecovery } from './use-outage-recovery.js';
 
-const tasksState = () => ({ status: 'ok', fetchedAt: Date.now(), data: [] });
+const tasksState = () => ({
+  status: 'ok',
+  fetchedAt: Date.now(),
+  data: [{ id: 'a', title: 'Regar as plantas', done: false }],
+});
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -72,7 +77,9 @@ describe('connection notice', () => {
     const view = render(
       <WsProvider client={newClient()}>
         <ToastProvider>
-          <App router={router} />
+          <TasksProvider>
+            <App router={router} />
+          </TasksProvider>
         </ToastProvider>
       </WsProvider>,
     );

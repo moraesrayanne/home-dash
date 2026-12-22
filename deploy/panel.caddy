@@ -1,0 +1,23 @@
+# The panel site, shared by the two ways to publish it (Caddyfile and Caddyfile.shared-proxy).
+(panel) {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		# blob: is the preview of the photos being sent. form-action needs Google because the
+		# "Conectar conta" form is redirected there, and Chrome checks every step of a redirect.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'"
+		# The weather card asks for the position of the device; nothing else is used.
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+		-Server
+	}
+
+	# The PC agent endpoint is never published: it is reached over Tailscale only (see
+	# docs/runbook/agent-token.md). The server also checks the source network and the token.
+	@agent path /ws/agent /ws/agent/*
+	respond @agent 404
+
+	reverse_proxy server:3000
+}
