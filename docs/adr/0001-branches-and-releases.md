@@ -39,6 +39,14 @@ feat/…  fix/…  docs/…  chore/…  test/…  refactor/…  ci/…
 - A **branch padrão** do repositório é a `develop`, para que todo PR aponte para ela sem esforço.
 - Nomes de branch em inglês e curtos: `feat/login-totp`, `docs/backlog`.
 
+### Estado da implantação
+
+- A `develop` existe e é a **branch padrão** do repositório desde 2026-12-22 (tarefa E0-01). Um PR novo
+  já aponta para ela sem ninguém escolher o destino.
+- A `main` fica só para os PRs de release; ela recebe a `develop` por merge commit.
+- Os rulesets (E0-08) e o CI (E0-07) ainda não estão ativos: por enquanto o fluxo vale por
+  combinação, e as proteções descritas abaixo passam a ser aplicadas por essas duas tarefas.
+
 ### Commits e PRs
 
 - **Conventional Commits em inglês** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`,
