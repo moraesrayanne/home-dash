@@ -6,7 +6,9 @@ import { server } from './test/server.js';
 
 describe('App', () => {
   it('shows the server health returned by /api/health', async () => {
-    server.use(http.get('*/api/health', () => HttpResponse.json({ status: 'ok', version: '1.2.3' })));
+    server.use(
+      http.get('*/api/health', () => HttpResponse.json({ status: 'ok', version: '1.2.3' })),
+    );
     render(<App />);
     expect(screen.getByText('Verificando o servidor...')).toBeInTheDocument();
     expect(await screen.findByText(/Servidor: ok \(versão 1\.2\.3\)/)).toBeInTheDocument();
