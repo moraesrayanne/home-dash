@@ -8,6 +8,7 @@ import {
   SqliteAccountStore,
   SqliteSessionStore,
 } from './modules/auth/index.js';
+import { SettingsService, settingsModule } from './modules/settings/index.js';
 import { createCacheStore } from './platform/cache/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
 import { openAndMigrate } from './platform/db/index.js';
@@ -47,9 +48,13 @@ const logger = createLogger({ level: config.logLevel });
 // The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
 // which screen a tablet opened. The module epics add their integrations to this list.
 const integrations: IntegrationSpec[] = [];
+// Settings are read from the database on every use; a change is pushed to the tablets.
+const settings = new SettingsService(database.db, {
+  onChange: (current) => hub.broadcast('settings.updated', current),
+});
 const hub: WsHub = new WsHub({
   logger,
-  snapshot: () => runner.snapshot(),
+  snapshot: async () => ({ ...(await runner.snapshot()), settings: settings.get() }),
   onViewChanged: (_client, view) => runner.onViewChanged(view),
 });
 const runner = new IntegrationRunner({
@@ -74,7 +79,7 @@ const app = await buildApp({
   logger,
   hub,
   trustProxy: config.trustProxy,
-  modules: [auth.module],
+  modules: [auth.module, settingsModule(settings, auth.requireSession)],
 });
 app.addHook('onClose', async () => {
   // Stop the polling first so nothing writes to the database while it closes.

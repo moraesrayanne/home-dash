@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SettingsSchema } from '../settings/settings.js';
 
 /**
  * WebSocket contract (docs/architecture.md, "Mensagens do WebSocket").
@@ -36,6 +37,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('player.updated', data),
   envelope('pc.metrics', data),
   envelope('pc.status', data),
+  envelope('settings.updated', SettingsSchema),
   ping,
   pong,
 ]);
