@@ -8,3 +8,11 @@ export {
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_LENGTH,
 } from './password-policy.js';
+export { createAuth } from './routes.js';
+export type { AuthOptions } from './routes.js';
+export { SessionService, MAX_SESSION_DAYS, TOUCH_INTERVAL_MS } from './session-service.js';
+export type { ActiveSession } from './session-service.js';
+export { SqliteSessionStore } from './providers/sqlite-session-store.js';
+export { LoginLimiter } from './login-limiter.js';
+export type { SessionStore, StoredSession } from './ports.js';
+export type { SecureCookie } from './guard.js';

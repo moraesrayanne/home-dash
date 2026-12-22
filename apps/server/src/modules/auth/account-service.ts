@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { AccountStore, PasswordHasher } from './ports.js';
 import { checkPasswordStrength, describePasswordProblem } from './password-policy.js';
 
@@ -34,10 +35,24 @@ export class AccountService {
     return { sessionsClosed: this.store.deleteAllSessions() };
   }
 
-  /** True when the password matches the account. False if there is no account. */
+  /**
+   * True when the password matches the account. False if there is no account; that case still
+   * pays for one hash check, so the time taken does not reveal whether an account exists.
+   */
   async verifyPassword(password: string): Promise<boolean> {
     const stored = this.store.getPasswordHash();
-    return stored !== undefined && this.hasher.verify(password, stored);
+    if (stored === undefined) {
+      await this.hasher.verify(password, await this.decoyHash());
+      return false;
+    }
+    return this.hasher.verify(password, stored);
+  }
+
+  private decoy: Promise<string> | undefined;
+
+  private decoyHash(): Promise<string> {
+    this.decoy ??= this.hasher.hash(randomBytes(16).toString('hex'));
+    return this.decoy;
   }
 
   private async hashChecked(password: string): Promise<string> {

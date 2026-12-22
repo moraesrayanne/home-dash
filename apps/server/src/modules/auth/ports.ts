@@ -15,3 +15,23 @@ export interface AccountStore {
   /** Ends every login. Returns how many sessions were closed. */
   deleteAllSessions(): number;
 }
+
+/** One login of a device. `id` is the SHA-256 of the session token, never the token itself. */
+export interface StoredSession {
+  id: string;
+  deviceLabel: string;
+  createdAt: number;
+  lastSeen: number;
+}
+
+/** Where the logins live. Implementations only ever see the hash of a token. */
+export interface SessionStore {
+  create(session: StoredSession): void;
+  find(id: string): StoredSession | undefined;
+  touch(id: string, lastSeen: number): void;
+  /** Returns true if the session existed. */
+  delete(id: string): boolean;
+  deleteAll(): number;
+  /** Removes sessions created before `createdBefore` or unused since `seenBefore`. */
+  deleteExpired(createdBefore: number, seenBefore: number): number;
+}

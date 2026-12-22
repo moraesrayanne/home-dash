@@ -9,6 +9,7 @@ import {
 import { healthModule } from '../modules/health/routes.js';
 import { WsHub, wsModule } from '../platform/ws-hub/index.js';
 import { installErrorHandling } from './error-handler.js';
+import { installSecurity } from './security.js';
 import type { AppModule } from './types.js';
 
 export interface AppOptions {
@@ -21,6 +22,8 @@ export interface AppOptions {
   modules?: AppModule[];
   /** Realtime hub behind `/ws`. Modules publish through it; created empty when omitted. */
   hub?: WsHub;
+  /** True behind the reverse proxy: client IP and protocol come from its forwarded headers. */
+  trustProxy?: boolean;
 }
 
 /**
@@ -33,14 +36,18 @@ export async function buildApp({
   logger,
   modules = [],
   hub,
+  trustProxy = false,
 }: AppOptions): Promise<FastifyInstance> {
   const app = (
-    logger ? Fastify({ loggerInstance: logger }) : Fastify({ logger: false })
+    logger
+      ? Fastify({ loggerInstance: logger, trustProxy })
+      : Fastify({ logger: false, trustProxy })
   ).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   installErrorHandling(app);
+  installSecurity(app);
 
   const wsHub = hub ?? new WsHub({ logger: app.log });
 

@@ -25,6 +25,8 @@ describe('loadConfig', () => {
       encryptionKey: undefined,
       timezone: 'America/Sao_Paulo',
       logLevel: 'info',
+      sessionDays: 30,
+      trustProxy: false,
     });
   });
 
@@ -82,9 +84,19 @@ describe('loadConfig', () => {
     ['HD_LOG_LEVEL', 'loud'],
     ['HD_ENV', 'staging'],
     ['HD_ENCRYPTION_KEY', 'short'],
+    ['HD_SESSION_DAYS', '0'],
+    ['HD_SESSION_DAYS', '400'],
+    ['HD_TRUST_PROXY', 'yes'],
   ])('rejects invalid %s=%s naming the variable', (name, value) => {
     const problems = problemsOf({ ...prod, [name]: value });
     expect(problems.some((p) => p.startsWith(`${name}:`))).toBe(true);
+  });
+
+  it('reads the session length and the proxy trust', () => {
+    expect(loadConfig({ HD_SESSION_DAYS: '7', HD_TRUST_PROXY: 'true' })).toMatchObject({
+      sessionDays: 7,
+      trustProxy: true,
+    });
   });
 
   it('reports every problem at once', () => {
