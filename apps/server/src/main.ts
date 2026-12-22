@@ -14,6 +14,12 @@ import {
 } from './modules/auth/index.js';
 import { PhotoService, photosModule, PhotoStore } from './modules/photos/index.js';
 import { SettingsService, settingsModule } from './modules/settings/index.js';
+import {
+  FakeWeatherProvider,
+  OpenMeteoProvider,
+  refreshWeatherOnChange,
+  weatherIntegration,
+} from './modules/weather/index.js';
 import { createCacheStore } from './platform/cache/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
 import { openAndMigrate } from './platform/db/index.js';
@@ -50,19 +56,33 @@ try {
 
 const logger = createLogger({ level: config.logLevel });
 
-// The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
-// which screen a tablet opened. The module epics add their integrations to this list.
-const integrations: IntegrationSpec[] = [];
 // Settings are read from the database on every use; a change is pushed to the tablets.
 const settings = new SettingsService(database.db, {
-  onChange: (current) => hub.broadcast('settings.updated', current),
+  onChange: (current, previous) => {
+    hub.broadcast('settings.updated', current);
+    refreshWeatherOnChange(runner, current, previous);
+  },
 });
+
+const weatherProvider =
+  config.mode === 'sim'
+    ? new FakeWeatherProvider()
+    : new OpenMeteoProvider({
+        location: () => settings.get().weather,
+        onUnknownCode: (code) => logger.warn({ key: 'weather', code }, 'unknown weather code'),
+      });
+// The module epics add their integrations to this list.
+const integrations: IntegrationSpec[] = [
+  weatherIntegration(weatherProvider, () => settings.get().intervals.weatherSeconds * 1000),
+];
+// The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
+// which screen a tablet opened.
 const hub: WsHub = new WsHub({
   logger,
   snapshot: async () => ({ ...(await runner.snapshot()), settings: settings.get() }),
   onViewChanged: (_client, view) => runner.onViewChanged(view),
 });
-const runner = new IntegrationRunner({
+const runner: IntegrationRunner = new IntegrationRunner({
   integrations,
   cache: createCacheStore(database.db),
   hub,

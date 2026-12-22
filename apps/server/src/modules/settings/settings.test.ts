@@ -90,12 +90,12 @@ describe('GET /api/settings', () => {
     expect((await get(false)).statusCode).toBe(401);
   });
 
-  it('returns the defaults, with Belo Horizonte as the city, on a fresh database', async () => {
+  it('returns the defaults, with no location, on a fresh database', async () => {
     const res = await get();
     expect(res.statusCode).toBe(200);
     const body = res.json<Settings>();
     expect(body).toEqual(DEFAULT_SETTINGS);
-    expect(body.weather.city).toBe('Belo Horizonte');
+    expect(body.weather).toEqual({ city: null, latitude: null, longitude: null });
     expect(body.pc).toMatchObject({ cpuTempLimitC: 90, gpuTempLimitC: 83 });
   });
 
@@ -154,6 +154,13 @@ describe('PUT /api/settings', () => {
     expect((await get()).json<Settings>()).toEqual(body);
   });
 
+  it('clears the location when both coordinates are null', async () => {
+    await put({ weather: { city: 'Curitiba', latitude: -25.43, longitude: -49.27 } });
+    const res = await put({ weather: { city: null, latitude: null, longitude: null } });
+    expect(res.statusCode).toBe(200);
+    expect(service.get().weather).toEqual(DEFAULT_SETTINGS.weather);
+  });
+
   it('a partial update keeps the values saved before', async () => {
     await put({ pc: { cpuTempLimitC: 85, alarmSound: true } });
     await put({ pc: { gpuTempLimitC: 78 } });
@@ -170,6 +177,7 @@ describe('PUT /api/settings', () => {
     ['temperature with the wrong type', { pc: { cpuTempLimitC: 'hot' } }],
     ['empty city', { weather: { city: '   ' } }],
     ['latitude without longitude', { weather: { latitude: 10 } }],
+    ['only one null coordinate', { weather: { latitude: null, longitude: 10 } }],
     ['latitude out of range', { weather: { latitude: 120, longitude: 0 } }],
     ['interval too short', { intervals: { weatherSeconds: 1 } }],
     ['non-integer idle time', { idle: { timeoutSeconds: 60.5 } }],

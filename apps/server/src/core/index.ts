@@ -3,6 +3,7 @@ export {
   DEFAULT_POLICY,
   DEFAULT_STALE_AFTER_INTERVALS,
   DEFAULT_TIMEOUT_MS,
+  NotConfiguredError,
   circuitState,
   deriveStatus,
   nextDelayMs,
