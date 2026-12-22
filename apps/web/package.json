@@ -1,0 +1,9 @@
+{
+  "name": "@hd/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "yarn run -T tsc --noEmit"
+  }
+}
