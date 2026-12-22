@@ -1,7 +1,15 @@
 import { fileURLToPath } from 'node:url';
 import { buildApp, installGracefulShutdown } from './app/index.js';
-import { ConfigError, loadConfig } from './platform/config/index.js';
+import {
+  AccountService,
+  Argon2Hasher,
+  createAuth,
+  SessionService,
+  SqliteAccountStore,
+  SqliteSessionStore,
+} from './modules/auth/index.js';
 import { createCacheStore } from './platform/cache/index.js';
+import { ConfigError, loadConfig } from './platform/config/index.js';
 import { openAndMigrate } from './platform/db/index.js';
 import { createLogger } from './platform/logger/index.js';
 import { IntegrationRunner, type IntegrationSpec } from './platform/scheduler/index.js';
@@ -51,7 +59,23 @@ const runner = new IntegrationRunner({
   logger,
 });
 
-const app = await buildApp({ version: pkg.version, webDir, logger, hub });
+const auth = createAuth({
+  accounts: new AccountService(new SqliteAccountStore(database.db), new Argon2Hasher()),
+  sessions: new SessionService(new SqliteSessionStore(database.db), {
+    idleDays: config.sessionDays,
+  }),
+  // Production is always behind Caddy over HTTPS; elsewhere follow the request.
+  secureCookie: config.mode === 'real' ? true : 'auto',
+});
+
+const app = await buildApp({
+  version: pkg.version,
+  webDir,
+  logger,
+  hub,
+  trustProxy: config.trustProxy,
+  modules: [auth.module],
+});
 app.addHook('onClose', async () => {
   // Stop the polling first so nothing writes to the database while it closes.
   await runner.stop();

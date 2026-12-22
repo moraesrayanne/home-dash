@@ -84,6 +84,9 @@ Tarefas e eventos não têm tabela própria: o Google é a fonte e o servidor s�
 
 - Tokens criptografados no SQLite; a chave de criptografia fica em variável de ambiente, fora do repositório.
 - Login por senha longa (usuária única), com sessão longa (o tablet fica logado). O tablet não precisa do Tailscale.
+- Sessão (E3-02): cookie `hd_session` (`HttpOnly`, `SameSite=Strict`, `Secure` em HTTPS) com um token aleatório; o banco guarda só o hash SHA-256 na tabela `sessions`. Vale `HD_SESSION_DAYS` dias (padrão 30) sem uso e renova a cada uso (a gravação de `last_seen` é no máximo a cada 5 min); teto absoluto de 180 dias. Só o relógio do servidor conta: o do tablet não influencia.
+- Proteções: erro igual para senha errada e conta inexistente (com o mesmo custo de hash); bloqueio progressivo por IP (30 s, 1 min, 2 min... até 15 min após 5 erros) e limite global (30 tentativas por 10 min), em memória; CSRF por cabeçalho `X-HD-CSRF` em toda rota `/api` que muda estado, mais checagem de `Origin`; cabeçalhos básicos (`nosniff`, `X-Frame-Options`, `Referrer-Policy`...). HSTS e CSP ficam no Caddy. `POST /api/auth/logout-all` encerra todas as sessões (cookie roubado).
+- Rotas protegidas usam `{ preHandler: auth.requireSession }` (`modules/auth`).
 - O endpoint do agente só aceita conexões vindas do Tailscale e exige token.
 - Três containers: `server` (que também serve o frontend), `caddy` (HTTPS) e um volume para SQLite e fotos. Backup diário do volume.
 - Publicar o app OAuth do Google "Em produção", para o refresh token não expirar em 7 dias.
