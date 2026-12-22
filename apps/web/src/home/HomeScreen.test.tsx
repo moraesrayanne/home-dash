@@ -1,8 +1,9 @@
 import { DEFAULT_SETTINGS } from '@hd/shared';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from '../screens/HomeScreen.js';
 import { Header } from '../layout/Header.js';
+import { LocationProvider } from '../location/index.js';
 import { ToastProvider } from '../notices/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
 import {
@@ -233,5 +234,49 @@ describe('home mode', () => {
     expect(resolveCardState(true, 1, 'offline')).toEqual({ status: 'ready', data: 1 });
     expect(resolveCardState(false, undefined, 'offline')).toEqual({ status: 'error' });
     expect(resolveCardState(false, undefined, 'online')).toEqual({ status: 'loading' });
+  });
+});
+
+describe('Weather location', () => {
+  afterEach(() => {
+    localStorage.clear();
+    Reflect.deleteProperty(navigator, 'geolocation');
+  });
+
+  it('asks for the position of the device only after the tap', () => {
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+    vi.stubGlobal('isSecureContext', true);
+    const { client } = fakeClient({
+      status: 'online',
+      messages: {
+        'weather.updated': {
+          type: 'weather.updated',
+          payload: { status: 'error', fetchedAt: null, data: null, cause: 'not_configured' },
+          ts: 1,
+        },
+      },
+    } as unknown as WsClientState);
+    render(
+      <WsProvider client={client}>
+        <LocationProvider>
+          <ToastProvider>
+            <HomeScreen />
+          </ToastProvider>
+        </LocationProvider>
+      </WsProvider>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Usar a localização deste aparelho' });
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    return vi
+      .waitFor(() => expect(getCurrentPosition).toHaveBeenCalledOnce())
+      .finally(() => {
+        vi.unstubAllGlobals();
+      });
   });
 });
