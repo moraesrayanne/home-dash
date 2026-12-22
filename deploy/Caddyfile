@@ -10,5 +10,10 @@
 		-Server
 	}
 
+	# The PC agent endpoint is never published: it is reached over Tailscale only (see
+	# docs/runbook/agent-token.md). The server also checks the source network and the token.
+	@agent path /ws/agent /ws/agent/*
+	respond @agent 404
+
 	reverse_proxy server:3000
 }

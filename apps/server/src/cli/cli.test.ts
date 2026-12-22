@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AccountService, Argon2Hasher, SqliteAccountStore } from '../modules/auth/index.js';
+import {
+  AccountService,
+  AgentTokenService,
+  Argon2Hasher,
+  SqliteAccountStore,
+  SqliteAgentTokenStore,
+} from '../modules/auth/index.js';
 import { openAndMigrate, schema, type DbHandle } from '../platform/db/index.js';
 import { runCli, type CliDeps } from './command.js';
 import type { Prompter } from './prompt.js';
@@ -42,6 +48,12 @@ describe('cli', () => {
     prompt,
     out: (l) => out.push(l),
     err: (l) => err.push(l),
+    openAgentTokens: () => ({
+      service: new AgentTokenService(new SqliteAgentTokenStore(handle.db)),
+      close: () => {
+        closed += 1;
+      },
+    }),
     openAccounts: () => {
       opened += 1;
       return {
@@ -120,6 +132,24 @@ describe('cli', () => {
     expect(await runCli(['reset-password', '--password', PASSWORD], deps(fakePrompt([])))).toBe(2);
     expect([...out, ...err].join('\n')).not.toContain(PASSWORD);
     expect(opened).toBe(0);
+  });
+
+  it('create-agent-token prints a token once, stores only its hash and rotates it', async () => {
+    expect(await runCli(['create-agent-token'], deps(fakePrompt([])))).toBe(0);
+    const first = out[0]!;
+    const tokens = new AgentTokenService(new SqliteAgentTokenStore(handle.db));
+    expect(tokens.verify(first)).toBe(true);
+    expect(JSON.stringify(handle.db.select().from(schema.agentTokens).all())).not.toContain(first);
+
+    expect(await runCli(['create-agent-token'], deps(fakePrompt([])))).toBe(0);
+    expect(tokens.verify(first)).toBe(false);
+    expect(tokens.verify(out[1]!)).toBe(true);
+    expect(handle.db.select().from(schema.agentTokens).all()).toHaveLength(1);
+    expect(closed).toBe(2);
+  });
+
+  it('create-agent-token takes no arguments', async () => {
+    expect(await runCli(['create-agent-token', 'x'], deps(fakePrompt([])))).toBe(2);
   });
 
   it('prints usage for an unknown command', async () => {

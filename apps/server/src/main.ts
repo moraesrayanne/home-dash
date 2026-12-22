@@ -2,10 +2,13 @@ import { fileURLToPath } from 'node:url';
 import { buildApp, installGracefulShutdown } from './app/index.js';
 import {
   AccountService,
+  AgentTokenService,
   Argon2Hasher,
   createAuth,
+  createWsGuards,
   SessionService,
   SqliteAccountStore,
+  SqliteAgentTokenStore,
   SqliteSessionStore,
 } from './modules/auth/index.js';
 import { createCacheStore } from './platform/cache/index.js';
@@ -59,13 +62,20 @@ const runner = new IntegrationRunner({
   logger,
 });
 
+const sessions = new SessionService(new SqliteSessionStore(database.db), {
+  idleDays: config.sessionDays,
+});
 const auth = createAuth({
   accounts: new AccountService(new SqliteAccountStore(database.db), new Argon2Hasher()),
-  sessions: new SessionService(new SqliteSessionStore(database.db), {
-    idleDays: config.sessionDays,
-  }),
+  sessions,
   // Production is always behind Caddy over HTTPS; elsewhere follow the request.
   secureCookie: config.mode === 'real' ? true : 'auto',
+});
+
+const wsAuth = createWsGuards({
+  sessions,
+  agentTokens: new AgentTokenService(new SqliteAgentTokenStore(database.db)),
+  agentNetworks: config.agentNetworks,
 });
 
 const app = await buildApp({
@@ -73,6 +83,7 @@ const app = await buildApp({
   webDir,
   logger,
   hub,
+  wsAuth,
   trustProxy: config.trustProxy,
   modules: [auth.module],
 });
