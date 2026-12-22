@@ -30,8 +30,9 @@ export function resolveTarefasState(
   const cause = server?.cause;
   const refused = cause === 'needs_reauth' || cause === 'not_configured' ? cause : undefined;
   const problem = google === undefined || google === 'connected' ? refused : google;
-  // A disconnected account is a choice of the user: the old list goes away with it.
-  if (server?.data && problem !== 'disconnected' && problem !== 'not_configured') {
+  // A disconnected account is a choice of the user: the old list goes away with it. Without
+  // credentials there is still a list in the simulated mode.
+  if (server?.data && problem !== 'disconnected') {
     const old = server.status === 'ok' ? {} : { outdatedSince: server.fetchedAt };
     const data = { ...view, ...old, reconnect: problem === 'needs_reauth' };
     return { status: view.tasks.length === 0 ? 'empty' : 'ready', data };
