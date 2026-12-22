@@ -1,0 +1,367 @@
+/*
+ * Design tokens of the Central Inteligente (direction Azul, 1280 x 800).
+ * Source of truth: docs/design/tokens.md (extracted from DS_02 to DS_05).
+ * Change a value here and every utility, component and screen follows it.
+ * Mirrored in tokens.ts; tokens.test.ts fails if the two drift apart.
+ */
+@import 'tailwindcss';
+
+@theme {
+  /* Only design tokens exist: Tailwind's default palette, radii and shadows are removed. */
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --animate-*: initial;
+
+  /* Spacing: 1 unit = 1px, so p-22 is 22px. The design scale is 2, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 28, 32. */
+  --spacing: 1px;
+
+  /* Screen background */
+  --color-bg-top: #050b1a;
+  --color-bg-bottom: #0a1a3a;
+  --color-bg-glow-1: rgb(45 120 230 / 0.55);
+  --color-bg-glow-2: rgb(59 130 246 / 0.38);
+  --color-bg-glow-3: rgb(30 90 200 / 0.42);
+  --color-bg-blob-1: rgb(45 120 230 / 0.62);
+  --color-bg-blob-2: rgb(59 130 246 / 0.48);
+  --color-bg-blob-3: rgb(37 99 235 / 0.46);
+  --color-bg-blob-4: rgb(20 70 170 / 0.55);
+
+  /* Text */
+  --color-text-primary: #f2f5fa;
+  --color-text-secondary: #9fb0c8;
+  --color-text-soft: #c9d6ea;
+  --color-text-chip: #bbd3f7;
+  --color-text-nav: #a9bad2;
+  --color-text-accent: #6aa7ff;
+  --color-text-on-accent: #ffffff;
+  --color-text-on-white: #0a1a3a;
+
+  /* Accent: a single one. Extra colors below are for state only, never the only signal. */
+  --color-accent: #4f93ff;
+  --color-accent-blue: #3b82f6;
+  --color-accent-fill-primary: rgb(59 130 246 / 0.42);
+  --color-accent-fill-nav: rgb(59 130 246 / 0.38);
+  --color-hero-from: rgb(63 127 240 / 0.92);
+  --color-hero-to: rgb(30 79 207 / 0.88);
+
+  /* Status */
+  --color-star: #f4d58a;
+  --color-warn: #f0b35f;
+  --color-warn-fill: rgb(240 179 95 / 0.14);
+  --color-warn-border: rgb(240 179 95 / 0.3);
+  --color-warn-icon: #f5c47a;
+  --color-danger: #ff7a7a;
+  --color-danger-text: #ffc0c0;
+  --color-danger-text-soft: #ffd0d0;
+  --color-danger-icon: #ffb0b0;
+  --color-danger-fill-14: rgb(255 122 122 / 0.14);
+  --color-danger-fill-16: rgb(255 122 122 / 0.16);
+  --color-danger-fill-18: rgb(255 122 122 / 0.18);
+  --color-danger-fill-20: rgb(255 122 122 / 0.2);
+  --color-danger-border-28: rgb(255 140 140 / 0.28);
+  --color-danger-border-30: rgb(255 140 140 / 0.3);
+  --color-danger-border-32: rgb(255 140 140 / 0.32);
+  --color-success: #5ee0a0;
+  --color-success-text: #a8f0cb;
+  --color-success-icon: #7ce8b4;
+  --color-success-fill-12: rgb(94 224 160 / 0.12);
+  --color-success-fill-16: rgb(94 224 160 / 0.16);
+  --color-success-border-30: rgb(94 224 160 / 0.3);
+  --color-success-border-35: rgb(94 224 160 / 0.35);
+  --color-muted-dot: #7c8fad;
+  --color-info-icon: #8db8ff;
+
+  /* Event categories */
+  --color-cat-work: #8fb8e8;
+  --color-cat-health: #f0b35f;
+  --color-cat-personal: #6fd3c2;
+  --color-cat-family: #f29bc4;
+
+  /* Favorite bulb colors */
+  --color-swatch-1: #f2d9a4;
+  --color-swatch-2: #e6eef2;
+  --color-swatch-3: #9dbce3;
+  --color-swatch-4: #a58be0;
+  --color-swatch-5: #d99a97;
+  --color-swatch-ring-gap: #0b1a36;
+  --color-swatch-ring: #f2f5fa;
+
+  /* Brand and illustration */
+  --color-spotify-green: #1ed760;
+  --color-cover-sky: #f6b48f;
+  --color-cover-sky-2: #c9637a;
+  --color-cover-sea: #3e8c9a;
+  --color-cover-sea-2: #1f4e6b;
+  --color-cover-sun: #ffe9b8;
+
+  /* Translucent white over glass */
+  --color-white-a025: rgb(255 255 255 / 0.025);
+  --color-white-a05: rgb(255 255 255 / 0.05);
+  --color-white-a06: rgb(255 255 255 / 0.06);
+  --color-white-a07: rgb(255 255 255 / 0.07);
+  --color-white-a08: rgb(255 255 255 / 0.08);
+  --color-white-a10: rgb(255 255 255 / 0.1);
+  --color-white-a12: rgb(255 255 255 / 0.12);
+  --color-white-a14: rgb(255 255 255 / 0.14);
+  --color-white-a16: rgb(255 255 255 / 0.16);
+  --color-white-a18: rgb(255 255 255 / 0.18);
+  --color-white-a20: rgb(255 255 255 / 0.2);
+  --color-white-a25: rgb(255 255 255 / 0.25);
+  --color-white-a28: rgb(255 255 255 / 0.28);
+  --color-white-a30: rgb(255 255 255 / 0.3);
+  --color-white-a75: rgb(255 255 255 / 0.75);
+  --color-white-a85: rgb(255 255 255 / 0.85);
+  --color-white-a88: rgb(255 255 255 / 0.88);
+  --color-white-a90: rgb(255 255 255 / 0.9);
+  --color-ink-a50: rgb(5 11 26 / 0.5);
+  --color-ink-a55: rgb(5 11 26 / 0.55);
+
+  /* Weather icons */
+  --color-weather-sun: #ffd25a;
+  --color-weather-sun-hot: #ff9f43;
+  --color-weather-moon: #f4e7b8;
+  --color-weather-cloud: #d5deec;
+  --color-weather-cloud-2: #c5d3e6;
+  --color-weather-cloud-storm: #8e9cb8;
+  --color-weather-drop: #6ab0ff;
+  --color-weather-fog-1: #c9d3e2;
+  --color-weather-fog-2: #d5deea;
+  --color-weather-night-cloud: #9fb0cc;
+  --color-weather-bolt: #ffd25a;
+
+  /* Typography: Geist (self-hosted); tabular numbers use Geist Mono where the design says so. */
+  --font-sans: 'Geist Variable', Inter, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+
+  --text-display-clock: 64px;
+  --text-display-clock--line-height: 64px;
+  --text-display-clock--letter-spacing: -1.92px;
+  --text-display-clock--font-weight: 500;
+  --text-display-temp: 64px;
+  --text-display-temp--line-height: 64px;
+  --text-display-temp--letter-spacing: -1.92px;
+  --text-display-temp--font-weight: 300;
+  --text-heading-greeting: 36px;
+  --text-heading-greeting--line-height: 39.6px;
+  --text-heading-greeting--letter-spacing: -0.72px;
+  --text-heading-greeting--font-weight: 600;
+  --text-title-card: 22px;
+  --text-title-card--line-height: 28px;
+  --text-title-card--letter-spacing: -0.08px;
+  --text-title-card--font-weight: 600;
+  --text-title-track: 22px;
+  --text-title-track--line-height: 25.3px;
+  --text-title-track--letter-spacing: -0.44px;
+  --text-title-track--font-weight: 600;
+  --text-title-state-xl: 20px;
+  --text-title-state-xl--line-height: 26px;
+  --text-title-state-xl--letter-spacing: -0.08px;
+  --text-title-state-xl--font-weight: 600;
+  --text-hero-title: 20px;
+  --text-hero-title--line-height: 24px;
+  --text-hero-title--letter-spacing: -0.08px;
+  --text-hero-title--font-weight: 700;
+  --text-title-state: 19px;
+  --text-title-state--line-height: 25px;
+  --text-title-state--letter-spacing: -0.08px;
+  --text-title-state--font-weight: 600;
+  --text-title-state-sm: 18px;
+  --text-title-state-sm--line-height: 23px;
+  --text-title-state-sm--letter-spacing: -0.08px;
+  --text-title-state-sm--font-weight: 600;
+  --text-subtitle-strong: 16px;
+  --text-subtitle-strong--line-height: 21px;
+  --text-subtitle-strong--letter-spacing: -0.08px;
+  --text-subtitle-strong--font-weight: 600;
+  --text-value-hour: 16px;
+  --text-value-hour--line-height: 21px;
+  --text-value-hour--letter-spacing: -0.08px;
+  --text-value-hour--font-weight: 500;
+  --text-body-lg-strong: 15px;
+  --text-body-lg-strong--line-height: 19px;
+  --text-body-lg-strong--letter-spacing: -0.08px;
+  --text-body-lg-strong--font-weight: 600;
+  --text-body-lg-medium: 15px;
+  --text-body-lg-medium--line-height: 19px;
+  --text-body-lg-medium--letter-spacing: -0.08px;
+  --text-body-lg-medium--font-weight: 500;
+  --text-event-name: 15px;
+  --text-event-name--line-height: 18.75px;
+  --text-event-name--letter-spacing: -0.08px;
+  --text-event-name--font-weight: 600;
+  --text-task-text: 15px;
+  --text-task-text--line-height: 18px;
+  --text-task-text--letter-spacing: -0.08px;
+  --text-task-text--font-weight: 500;
+  --text-body: 14px;
+  --text-body--line-height: 18px;
+  --text-body--letter-spacing: -0.08px;
+  --text-body--font-weight: 400;
+  --text-body-strong: 14px;
+  --text-body-strong--line-height: 18px;
+  --text-body-strong--letter-spacing: -0.08px;
+  --text-body-strong--font-weight: 600;
+  --text-body-state: 14px;
+  --text-body-state--line-height: 19.6px;
+  --text-body-state--letter-spacing: -0.08px;
+  --text-body-state--font-weight: 400;
+  --text-nav-label: 14px;
+  --text-nav-label--line-height: normal;
+  --text-nav-label--letter-spacing: normal;
+  --text-nav-label--font-weight: 500;
+  --text-caption: 13px;
+  --text-caption--line-height: 17px;
+  --text-caption--letter-spacing: -0.08px;
+  --text-caption--font-weight: 400;
+  --text-caption-strong: 13px;
+  --text-caption-strong--line-height: 17px;
+  --text-caption-strong--letter-spacing: -0.08px;
+  --text-caption-strong--font-weight: 600;
+  --text-caption-state: 13px;
+  --text-caption-state--line-height: 18.2px;
+  --text-caption-state--letter-spacing: -0.08px;
+  --text-caption-state--font-weight: 400;
+  --text-button: 13px;
+  --text-button--line-height: 36px;
+  --text-button--letter-spacing: normal;
+  --text-button--font-weight: 600;
+  --text-meta-sm: 12px;
+  --text-meta-sm--line-height: 16px;
+  --text-meta-sm--letter-spacing: -0.08px;
+  --text-meta-sm--font-weight: 400;
+  --text-hour-label: 12px;
+  --text-hour-label--line-height: 16px;
+  --text-hour-label--letter-spacing: -0.08px;
+  --text-hour-label--font-weight: 500;
+  --text-chip: 12px;
+  --text-chip--line-height: 26px;
+  --text-chip--letter-spacing: -0.08px;
+  --text-chip--font-weight: 500;
+  --text-badge: 12px;
+  --text-badge--line-height: 26px;
+  --text-badge--letter-spacing: -0.08px;
+  --text-badge--font-weight: 600;
+  --text-eyebrow: 11px;
+  --text-eyebrow--line-height: 14px;
+  --text-eyebrow--letter-spacing: 1.54px;
+  --text-eyebrow--font-weight: 600;
+  --text-eyebrow-hero: 11px;
+  --text-eyebrow-hero--line-height: 14px;
+  --text-eyebrow-hero--letter-spacing: 1.32px;
+  --text-eyebrow-hero--font-weight: 700;
+
+  /* Radii */
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+  --radius-nav: 30px;
+  --radius-card: 28px;
+  --radius-hero: 22px;
+  --radius-nav-item: 20px;
+  --radius-button: 18px;
+  --radius-toggle-lg: 16px;
+  --radius-tile: 14px;
+  --radius-toggle-sm: 13px;
+  --radius-highlight: 12px;
+  --radius-checkbox: 8px;
+  --radius-track: 3px;
+  --radius-bar: 2px;
+
+  /* No external shadows (no elevation): only inner rings and selection rings. */
+  --shadow-ring-inset: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  --shadow-swatch-ring-default: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  --shadow-swatch-ring-selected: 0 0 0 2px #0b1a36, 0 0 0 4px #f2f5fa;
+
+  /* Animations (reduced motion is handled in the base layer below) */
+  --animate-spinner: spinner 1s linear infinite;
+  --animate-skeleton: skeleton 1.6s linear infinite;
+  @keyframes spinner {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes skeleton {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/* Non-themeable values that components need by name (not Tailwind namespaces). */
+:root {
+  color-scheme: dark;
+  --screen-width: 1280px;
+  --screen-height: 800px;
+  /* Minimum touch target required by CONTRIBUTING (56 px); see docs/design/tokens.md. */
+  --touch-target: 56px;
+  --glass-blur: blur(22px) saturate(140%);
+  --blob-blur: blur(64px);
+  --scroll-fade: linear-gradient(#000 calc(100% - 26px), transparent);
+
+  --screen-bg:
+    radial-gradient(ellipse at 12% 42%, var(--color-bg-glow-1), transparent 55%),
+    radial-gradient(ellipse at 92% 10%, var(--color-bg-glow-2), transparent 48%),
+    radial-gradient(ellipse at 88% 98%, var(--color-bg-glow-3), transparent 50%),
+    linear-gradient(var(--color-bg-top), var(--color-bg-bottom));
+  --glass-bg:
+    radial-gradient(120% 70% at 6% 0%, var(--color-white-a07), transparent 55%),
+    linear-gradient(145deg, var(--color-white-a07), var(--color-white-a025));
+  --hero-bg: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
+  --empty-circle-bg: radial-gradient(circle, rgb(79 147 255 / 0.28), rgb(79 147 255 / 0.04));
+  --skeleton-bg: linear-gradient(
+    90deg,
+    var(--color-white-a06),
+    rgb(255 255 255 / 0.16),
+    var(--color-white-a06)
+  );
+}
+
+@utility bg-screen {
+  background: var(--screen-bg);
+}
+@utility bg-glass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+}
+@utility bg-hero {
+  background: var(--hero-bg);
+}
+@utility bg-skeleton {
+  background: var(--skeleton-bg);
+  background-size: 200% 100%;
+}
+@utility scroll-fade {
+  mask-image: var(--scroll-fade);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--screen-bg);
+    background-attachment: fixed;
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    letter-spacing: -0.08px;
+  }
+  /* Reduced motion: skeleton and spinner stop (CONTRIBUTING). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}

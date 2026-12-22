@@ -15,15 +15,17 @@ export function App() {
   }, []);
 
   return (
-    <main>
-      <h1>Central Inteligente</h1>
-      {state.kind === 'loading' && <p>Verificando o servidor...</p>}
-      {state.kind === 'error' && <p>Servidor indisponível.</p>}
-      {state.kind === 'ok' && (
-        <p>
-          Servidor: {state.health.status} (versão {state.health.version})
+    <main className="flex h-full items-center justify-center p-32">
+      <section className="bg-glass border-white-a12 flex flex-col gap-8 rounded-card border p-22">
+        <p className="text-eyebrow text-text-secondary uppercase">Painel</p>
+        <h1 className="text-heading-greeting text-text-primary">Central Inteligente</h1>
+        <p className="text-body text-text-secondary">
+          {state.kind === 'loading' && 'Verificando o servidor...'}
+          {state.kind === 'error' && 'Servidor indisponível.'}
+          {state.kind === 'ok' &&
+            `Servidor: ${state.health.status} (versão ${state.health.version})`}
         </p>
-      )}
+      </section>
     </main>
   );
 }
