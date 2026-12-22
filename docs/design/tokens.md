@@ -54,7 +54,9 @@ border: 1px solid rgba(255,255,255,.12);
 | `text-chip` | `#D2E3FB` | Chips; eyebrow do cartão Spotify; ícone de calendário |
 | `text-nav` | `#D0DBEB` | Itens de navegação inativos; ícone de configurações |
 | `text-accent` | `#B9D5FF` | Linha de dispositivo do Spotify; botões ativos (aleatório/repetir) |
-| `text-on-accent` | `#FFFFFF` | Texto sobre azul (hero, item ativo da navegação) |
+| `text-on-accent` | `#FFFFFF` | Texto sobre o preenchimento translúcido (item ativo da navegação) |
+| `text-on-hero` | `#FFFFFF` | Texto e progresso do destaque do Seu dia; escuro em Floresta e Noite |
+| `text-on-accent-solid` | `#FFFFFF` | Visto e botão sobre `accent` cheio; escuro em Floresta e Noite |
 | `text-on-white` | `#0A1A3A` | Ícone sobre o botão play branco |
 
 ### Acento
@@ -66,6 +68,8 @@ border: 1px solid rgba(255,255,255,.12);
 | `accent-fill-primary` | `rgba(59,130,246,.42)` | Botão primário (`.pill2.p`), com anel interno `rgba(255,255,255,.18)` |
 | `accent-fill-nav` | `rgba(59,130,246,.38)` | Item ativo da navegação, com o mesmo anel interno |
 | `hero-from` / `hero-to` | `rgba(58,117,221,.92)` / `rgba(30,79,207,.88)` | Degradê 135 graus do hero. No design o início é `rgba(63,127,240,.92)`, escurecido na E6-04 para 4,5:1 |
+| `hero-track` | `rgba(255,255,255,.28)` | Trilho do progresso no hero |
+| `dialog-from` / `dialog-to` | `rgba(40,70,130,.55)` / `rgba(15,30,70,.65)` | Degradê das janelas (`dialog-surface`) |
 
 ### Status
 
@@ -332,5 +336,5 @@ Os cartões isolados (`Inicio_*`) têm alturas 558 / 270 / 280 só para visualiz
 
 ## Pendências para a E2-01
 
-- A direção aprovada traz também os temas **Floresta** e **Noite** em `AzulConfig` (Configurações, Aparência), além do Azul. Os tokens acima são só do Azul; as outras paletas não estão no design system. Confirmar com a mantenedora se são escopo da F0.
+- Os temas **Floresta** e **Noite** do `AzulConfig` entraram na E5-04. Os tokens acima são os do Azul; o que os outros mudam está em [`theme.md`](theme.md).
 - DS_06 a DS_12 (componentes, cartões e regras) detalham o uso; consulte-os para estados e comportamentos.

@@ -67,7 +67,7 @@ export function Toggle({
         className={cx(
           'rounded-circle absolute flex items-center justify-center transition-transform',
           large ? 'top-4 left-4' : 'top-3 left-3',
-          pending ? 'bg-transparent' : 'bg-text-on-accent',
+          pending ? 'bg-transparent' : checked ? 'bg-text-on-accent-solid' : 'bg-text-on-accent',
           checked && (large ? 'translate-x-24' : 'translate-x-20'),
         )}
         style={{ width: knob, height: knob }}

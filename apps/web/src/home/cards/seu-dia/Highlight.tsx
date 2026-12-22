@@ -12,7 +12,7 @@ import {
 export function Highlight({ entry, now }: { entry: TimedEntry; now: number }) {
   const { title, location } = entry.event;
   return (
-    <div className="bg-hero rounded-hero text-text-on-accent flex shrink-0 flex-col gap-4 px-18 py-16">
+    <div className="bg-hero rounded-hero text-text-on-hero flex shrink-0 flex-col gap-4 px-18 py-16">
       <Eyebrow tone="hero">{countdown(entry, now)}</Eyebrow>
       <h3 className="text-hero-title m-0 mt-2 line-clamp-2 wrap-anywhere">{title}</h3>
       <p className="text-body m-0 truncate tabular-nums">
@@ -21,10 +21,10 @@ export function Highlight({ entry, now }: { entry: TimedEntry; now: number }) {
       </p>
       {entry.phase === 'now' ? (
         // The same as "termina em 20 min", for the eyes only.
-        <div aria-hidden="true" className="rounded-bar bg-white-a28 mt-8 h-4">
+        <div aria-hidden="true" className="rounded-bar bg-hero-track mt-8 h-4">
           <div
             data-slot="progress"
-            className="rounded-bar bg-text-on-accent h-full"
+            className="rounded-bar bg-text-on-hero h-full"
             style={{ width: `${Math.round(progress(entry, now) * 100)}%` }}
           />
         </div>

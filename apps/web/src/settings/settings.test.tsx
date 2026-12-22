@@ -1,4 +1,10 @@
-import { apiError, type AuthState, CONNECTIONS_PATH, type GoogleStatus } from '@hd/shared';
+import {
+  apiError,
+  type AuthState,
+  CONNECTIONS_PATH,
+  DEFAULT_SETTINGS,
+  type GoogleStatus,
+} from '@hd/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,10 +33,14 @@ class FakeSocket {
     this.readyState = 3;
     this.onclose?.({} as CloseEvent);
   }
+  say(type: string, payload: unknown) {
+    this.onmessage?.({ data: JSON.stringify({ type, payload, ts: Date.now() }) } as MessageEvent);
+  }
   connect(status: GoogleStatus) {
     this.readyState = 1;
     this.onopen?.(new Event('open'));
     const payload = {
+      settings: DEFAULT_SETTINGS,
       connections: { google: { status } },
       tasks: { status: 'ok', fetchedAt: 1, data: [{ id: 'a', title: 'Regar', done: false }] },
     };
@@ -65,7 +75,11 @@ beforeEach(() => {
     http.get('/api/health', () => healthAnswer()),
   );
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  delete document.documentElement.dataset['theme'];
+  localStorage.clear();
+});
 
 async function open(path: string, status: GoogleStatus = 'connected') {
   const router = createAppRouter(createTestHistory(path));
@@ -128,14 +142,6 @@ describe('settings screen', () => {
       expect(document.title).toBe(`${label} · Configurações · Central Inteligente`),
     );
     await expectNoA11yViolations(container);
-  });
-
-  it('shows the theme in use without offering a choice', async () => {
-    await open(SETTINGS_PATHS.aparencia);
-    const section = await screen.findByRole('region', { name: 'Tema' });
-    expect(section).toHaveTextContent('Tema atual · Azul');
-    expect(within(section).queryAllByRole('button')).toEqual([]);
-    expect(section).not.toHaveTextContent(/Floresta|Noite/);
   });
 
   it.each([
@@ -223,6 +229,92 @@ describe('old address of the accounts', () => {
     render(<Root router={router} wsClient={wsClient} />);
     return { router };
   }
+});
+
+describe('Aparência', () => {
+  let saved: unknown[];
+  let answer: () => Response;
+  beforeEach(() => {
+    saved = [];
+    answer = () => HttpResponse.json(DEFAULT_SETTINGS);
+    server.use(
+      http.put('/api/settings', async ({ request }) => {
+        saved.push(await request.json());
+        return answer();
+      }),
+    );
+  });
+  const theme = (name: string) => screen.findByRole('radio', { name });
+  const auto = () => screen.getByRole('switch', { name: 'Modo noite automático' });
+  const tell = (appearance: object) =>
+    act(() => FakeSocket.last.say('settings.updated', { ...DEFAULT_SETTINGS, appearance }));
+  const onPage = () => document.documentElement.dataset['theme'];
+
+  it('changes the theme of the whole panel, without reloading', async () => {
+    const { container } = await open(SETTINGS_PATHS.aparencia);
+    await waitFor(async () => expect(await theme('Azul')).toBeChecked());
+    expect(onPage()).toBe('azul');
+    fireEvent.click(await theme('Floresta'));
+    expect(await theme('Floresta')).toBeChecked();
+    await waitFor(() => expect(saved).toEqual([{ appearance: { theme: 'floresta' } }]));
+    tell({ theme: 'floresta', autoNight: false });
+    expect(onPage()).toBe('floresta');
+    expect(localStorage.getItem('hd.theme')).toBe('floresta');
+    expect(screen.getByText('Tema atual · Floresta')).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('follows a change made on another device', async () => {
+    await open('/');
+    tell({ theme: 'noite', autoNight: false });
+    expect(onPage()).toBe('noite');
+  });
+
+  it('goes back to the saved one and says so when it cannot save', async () => {
+    answer = () => HttpResponse.json(apiError('INTERNAL_ERROR'), { status: 500 });
+    await open(SETTINGS_PATHS.aparencia);
+    await waitFor(async () => expect(await theme('Noite')).toBeEnabled());
+    fireEvent.click(await theme('Noite'));
+    expect(await screen.findByText('Não foi possível salvar')).toBeInTheDocument();
+    expect(await theme('Azul')).toBeChecked();
+    expect(onPage()).toBe('azul');
+  });
+
+  it('turns the automatic night on', async () => {
+    await open(SETTINGS_PATHS.aparencia);
+    await waitFor(() => expect(auto()).toBeEnabled());
+    expect(auto()).not.toBeChecked();
+    fireEvent.click(auto());
+    expect(auto()).toBeChecked();
+    await waitFor(() => expect(saved).toEqual([{ appearance: { autoNight: true } }]));
+  });
+
+  it('changes by itself at 22:00 and back at 06:30', async () => {
+    await open(SETTINGS_PATHS.aparencia);
+    await theme('Azul');
+    vi.useFakeTimers({ now: new Date('2026-12-22T21:59:30-03:00'), shouldAdvanceTime: true });
+    // The clock of the panel is armed again when the page becomes visible.
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    tell({ theme: 'floresta', autoNight: true });
+    expect(onPage()).toBe('floresta');
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(onPage()).toBe('noite');
+    expect(screen.getByText(/o Floresta volta às 06:30/)).toBeInTheDocument();
+    vi.setSystemTime(new Date('2026-12-23T06:29:59-03:00'));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(onPage()).toBe('noite');
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(onPage()).toBe('floresta');
+  });
+
+  it('cannot be changed without the server', async () => {
+    await open(SETTINGS_PATHS.aparencia);
+    await theme('Azul');
+    await serverDown();
+    expect(await theme('Noite')).toBeDisabled();
+    expect(auto()).toBeDisabled();
+    expect(screen.getByText(/não dá para trocar o tema agora/)).toBeInTheDocument();
+  });
 });
 
 describe('Sobre', () => {
