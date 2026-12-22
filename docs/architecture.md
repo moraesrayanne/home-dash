@@ -41,6 +41,7 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 | Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Eventos de 14 dias atrás até 7 dias à frente |
 | Google Tasks | OAuth (mesmo login) | A cada 2 min; ao concluir, reabrir ou criar uma tarefa, grava na hora | Pendentes e concluídas hoje, de uma lista |
 | Open-Meteo (clima) | Sem chave | Quando um aparelho pede, no máximo a cada 15 min por lugar | Clima atual, máxima, mínima, sol e 12 h a partir da hora atual |
+| Nominatim/OpenStreetMap (nome da cidade) | Sem chave | Uma vez por lugar novo, com 10 s ou mais entre duas consultas | Nome do município |
 | Spotify | OAuth, modo Development | Consulta a cada ~3 s enquanto o Spotify toca e o Início está visível | Última música |
 | Tuya (lâmpadas, tomadas) | Chaves do projeto Tuya Cloud | Consulta a cada ~10 s com a tela Casa aberta; comando enviado na hora | Estado de cada dispositivo |
 | Ar-condicionado (ConnectLife) | Conta ConnectLife | Igual à Tuya, após o teste do aparelho | Estado do aparelho |
@@ -79,9 +80,14 @@ Clima (Open-Meteo):
 - **No aparelho:** com o Início aberto, o web pergunta primeiro sem posição. Um servidor simulado já responde com o clima falso, e a localização nem é pedida. Um servidor real responde `not_configured`, e aí o navegador pede a permissão, uma vez. Depois ele repete no intervalo e ao voltar a internet ou a visibilidade. Se a permissão foi negada, só o botão do cartão pergunta de novo. A localização do navegador exige HTTPS (ou `localhost`).
 - **O que fica no aparelho:** a última posição, arredondada, ou a recusa, no `localStorage` (`hd.device-location`). Antes a regra era nunca guardar a posição; ela mudou para que uma falha momentânea do GPS não deixe o cartão vazio. Negar a permissão apaga a posição.
 - **Mudança de lugar:** a 5 km ou mais, o clima anterior sai da tela antes de o novo ser pedido. Abaixo disso é o mesmo lugar, para a oscilação do GPS não fazer o cartão recarregar.
-- **Privacidade:** as coordenadas são arredondadas para duas casas (cerca de 1 km) no aparelho e de novo no servidor. A requisição à Open-Meteo leva só elas, e elas não vão para o log.
+- **Nome da cidade (E8-05):** o servidor pergunta ao Nominatim, do OpenStreetMap, o município da posição arredondada (`zoom=10`, em pt-BR) e o devolve em `placeName`, campo opcional da mesma resposta.
+  - **Não atrasa o clima:** a consulta corre em segundo plano, com limite de 10 s, e a resposta nunca espera por ela. Enquanto o nome não chega, `refreshInMs` diminui, e o aparelho pergunta de novo em 30 s. Se a fonte falha, o clima segue sem nome, e a próxima tentativa, para qualquer lugar, espera de 1 min a 5 min.
+  - **Lugar conhecido não é consultado de novo**, mesmo sem nome (no mar, por exemplo). São no máximo 200 nomes, só em memória: reiniciar o servidor custa uma consulta por lugar, e o aparelho mantém na tela o nome que já tinha.
+  - **De onde sai o nome:** no Brasil, do campo `municipality`; em outros países, de `city`, `town` ou `village`. No Distrito Federal, que não tem municípios, a fonte devolve a região administrativa, e o servidor responde "Brasília". Em Fernando de Noronha, que é um distrito estadual, fica sem nome.
+  - **[Política de uso](https://operations.osmfoundation.org/policies/nominatim/):** no máximo 1 consulta por segundo, `User-Agent` próprio (`wall-panel/1.0`, sem nada que identifique a usuária), cache e crédito visível. Consultas automáticas só são aceitas com poucos usuários e cache, que é o caso daqui. Ela também exige poder trocar de serviço sem atualizar o programa: `HD_NOMINATIM_URL` aceita outro endereço com a mesma API, ou `off` para ficar sem nome.
+- **Privacidade:** as coordenadas são arredondadas para duas casas (cerca de 1 km) no aparelho e de novo no servidor. As requisições à Open-Meteo e ao Nominatim levam só elas, e nem elas nem o nome da cidade vão para o log.
 - **Condição e variação:** o servidor publica a condição do céu. Calor, noite e noite com chuva são derivados da temperatura e do sol por `weatherLook`, em `shared`.
-- **Termos:** uso gratuito não comercial, com um link de crédito para o Open-Meteo onde os dados aparecem. No modo simulado os dados são inventados, e o cartão diz "Dados simulados" no lugar do crédito.
+- **Termos:** uso gratuito não comercial, com um link de crédito para o Open-Meteo onde os dados aparecem. Quando há nome de cidade, também um link para a [página de direitos do OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL). No modo simulado os dados são inventados, e o cartão diz "Dados simulados" no lugar do crédito.
 
 ## Mensagens do WebSocket
 

@@ -12,6 +12,7 @@ import {
   deriveStatus,
   nextDelayMs,
 } from '../../core/index.js';
+import type { PlaceNames } from './place-names.js';
 import type { WeatherProvider } from './ports.js';
 
 /** Places kept at the same time; the one asked for longest ago leaves first. */
@@ -36,6 +37,8 @@ export interface WeatherServiceOptions {
   provider: WeatherProvider;
   /** The provider invents the data: no position is needed. */
   simulated: boolean;
+  /** Without it no place has a name. */
+  placeNames?: PlaceNames | undefined;
   /** Read on every use, so a changed setting needs no restart. */
   intervalMs: () => number;
   logger?: Logger;
@@ -71,7 +74,7 @@ export class WeatherService {
   }
 
   async get(requested: Position | null): Promise<WeatherResponse> {
-    const { simulated } = this.options;
+    const { simulated, placeNames } = this.options;
     if (!simulated && requested === null) {
       return {
         status: 'error',
@@ -85,6 +88,8 @@ export class WeatherService {
     // The device already rounds; this is what keeps an exact address out of the provider.
     const position = simulated ? ANYWHERE : roundPosition(requested!);
     const place = this.placeAt(position);
+    // Starts looking up an unknown name while the weather comes, which never waits for it.
+    placeNames?.get(position);
 
     let limitedMs = 0;
     if (!place.inflight && this.dueInMs(place) <= 0) {
@@ -96,13 +101,22 @@ export class WeatherService {
       }
     }
     await place.inflight;
-    return this.answer(place, limitedMs);
+    const { name, retryInMs = Infinity } = placeNames?.get(position) ?? {};
+    const answer = this.answer(place, limitedMs);
+    return {
+      ...answer,
+      ...(name === undefined ? {} : { placeName: name }),
+      refreshInMs: Math.min(answer.refreshInMs, retryInMs),
+    };
   }
 
   /** Aborts the calls in progress, so closing the server does not wait for them. */
   async stop(): Promise<void> {
     this.stopping.abort();
-    await Promise.all([...this.places.values()].map((place) => place.inflight));
+    await Promise.all([
+      this.options.placeNames?.stop(),
+      ...[...this.places.values()].map((place) => place.inflight),
+    ]);
   }
 
   private placeAt({ latitude, longitude }: Position): Place {

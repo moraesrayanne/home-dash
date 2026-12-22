@@ -22,7 +22,16 @@ import {
   SqliteAccountStore,
   SqliteSessionStore,
 } from '../auth/index.js';
-import { FakeWeatherProvider, OpenMeteoProvider, weatherModule, WeatherService } from './index.js';
+import {
+  FakePlaceNameProvider,
+  FakeWeatherProvider,
+  NominatimProvider,
+  OpenMeteoProvider,
+  PlaceNames,
+  weatherModule,
+  WeatherService,
+} from './index.js';
+import { LOOKUP_GAP_MS } from './place-names.js';
 import {
   CALL_WINDOW_MS,
   MAX_CALLS,
@@ -226,6 +235,74 @@ describe('WeatherService', () => {
   });
 });
 
+describe('name of the place', () => {
+  const lookUp = vi.fn<typeof globalThis.fetch>();
+  const named = (options: Partial<WeatherServiceOptions> = {}) =>
+    build({
+      placeNames: new PlaceNames({
+        provider: new NominatimProvider({ url: 'https://names.example.com/', fetch: lookUp }),
+        now: () => now,
+        random: () => 0,
+      }),
+      ...options,
+    });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  beforeEach(() => {
+    lookUp.mockReset().mockImplementation((url) => {
+      const lat = new URL(url as string).searchParams.get('lat');
+      return Promise.resolve(Response.json({ address: { municipality: `Lugar ${lat}` } }));
+    });
+  });
+
+  it('gives each place its own name, looked up once', async () => {
+    const service = named();
+    for (const place of [PLACE_A, PLACE_B]) {
+      await service.get(place);
+      await settle();
+      now += LOOKUP_GAP_MS;
+    }
+    expect(await service.get(PLACE_A)).toMatchObject({ status: 'ok', placeName: 'Lugar 0.12' });
+    expect(await service.get(PLACE_B)).toMatchObject({ status: 'ok', placeName: 'Lugar 5.43' });
+    now += INTERVAL;
+    expect((await service.get(PLACE_A)).placeName).toBe('Lugar 0.12');
+    expect(lookUp).toHaveBeenCalledTimes(2);
+  });
+
+  it('a slow name does not hold the weather, and the device is told to ask again soon', async () => {
+    let arrive: (response: Response) => void;
+    lookUp.mockImplementation(() => new Promise((resolve) => (arrive = resolve)));
+    const service = named();
+    const first = await service.get(PLACE_A);
+    expect(first).toMatchObject({ status: 'ok', refreshInMs: LOOKUP_GAP_MS });
+    expect(first).not.toHaveProperty('placeName');
+    arrive!(Response.json({ address: { municipality: 'Lugar' } }));
+    await settle();
+    expect(await service.get(PLACE_A)).toMatchObject({ placeName: 'Lugar', refreshInMs: INTERVAL });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('a source that is down costs only the name', async () => {
+    lookUp.mockRejectedValue(new TypeError('fetch failed'));
+    const service = named();
+    await service.get(PLACE_A);
+    await settle();
+    const answered = await service.get(PLACE_A);
+    expect(answered).toMatchObject({ status: 'ok', refreshInMs: INTERVAL });
+    expect(answered).not.toHaveProperty('placeName');
+  });
+
+  it('is not looked up without a position; simulated, it is there at once', async () => {
+    await named().get(null);
+    expect(lookUp).not.toHaveBeenCalled();
+    const service = build({
+      provider: new FakeWeatherProvider(),
+      simulated: true,
+      placeNames: new PlaceNames({ provider: new FakePlaceNameProvider() }),
+    });
+    expect((await service.get(null)).placeName).toBe('Belo Horizonte');
+  });
+});
+
 describe('POST /api/weather', () => {
   let handle: DbHandle;
   let app: FastifyInstance;
@@ -248,10 +325,20 @@ describe('POST /api/weather', () => {
     cookie = `${SESSION_COOKIE}=${sessions.create('Celular').token}`;
     captured = createCapturedLogger();
     const { logger } = captured;
+    const placeNames = new PlaceNames({
+      provider: {
+        getPlaceName: ({ latitude }) =>
+          latitude < 1
+            ? Promise.resolve('Cidade Inventada')
+            : Promise.reject(new Error('at 5.43,-25.88')),
+      },
+      logger,
+      now: () => now,
+    });
     app = await buildApp({
       version: '0.0.0-test',
       logger,
-      modules: [auth.module, weatherModule(build({ logger }), auth.requireSession)],
+      modules: [auth.module, weatherModule(build({ logger, placeNames }), auth.requireSession)],
     });
   });
   afterEach(async () => {
@@ -300,6 +387,10 @@ describe('POST /api/weather', () => {
 
   it('never logs or stores the position, even when the provider quotes it', async () => {
     await post({ position: PLACE_A });
+    now += LOOKUP_GAP_MS;
+    expect((await post({ position: PLACE_A })).json<WeatherResponse>().placeName).toBe(
+      'Cidade Inventada',
+    );
     fetch.mockImplementation(() => Promise.reject(new Error('at 5.4321,-25.8765')));
     expect((await post({ position: PLACE_B })).json<WeatherResponse>().status).toBe('error');
     await post({ position: { latitude: 91.77, longitude: 0 } });
@@ -307,7 +398,9 @@ describe('POST /api/weather', () => {
     // The times of a request are random decimals: they could look like a coordinate.
     const logs = JSON.stringify(captured.records().map((r) => ({ ...r, responseTime: 0 })));
     expect(logs).toContain('weather failed');
-    expect(logs).not.toMatch(/0\.12|20\.5|5\.43|25\.8|91\.77|21\.4/);
+    expect(logs).toContain('place name fetched');
+    expect(logs).toContain('place name failed');
+    expect(logs).not.toMatch(/Inventada|0\.12|20\.5|5\.43|25\.8|91\.77|21\.4/);
     expect(handle.db.select().from(schema.cache).all()).toEqual([]);
     expect(handle.db.select().from(schema.settings).all()).toEqual([]);
   });

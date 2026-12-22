@@ -29,8 +29,13 @@ export function roundPosition({ latitude, longitude }: Position): Position {
 export const WeatherRequestSchema = z.object({ position: PositionSchema.nullable() }).strict();
 export type WeatherRequest = z.infer<typeof WeatherRequestSchema>;
 
+/** Name of a city as it goes to the screen. */
+export const PlaceNameSchema = z.string().trim().min(1).max(100);
+
 export const WeatherResponseSchema = IntegrationStateSchema.extend({
   data: WeatherSchema.nullable(),
+  /** The municipality of the position. Absent while it is not known, or where there is none. */
+  placeName: PlaceNameSchema.optional(),
   /** The server runs with invented data: no position is needed and the card says so. */
   simulated: z.boolean(),
   /** When it is worth asking again: before that the answer would be this same one. */
