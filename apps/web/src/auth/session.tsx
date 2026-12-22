@@ -17,6 +17,8 @@ type Session = {
   expired: boolean;
   /** Rejects with `HttpError` or `UnreachableError`; the password is sent and forgotten. */
   login: (password: string) => Promise<void>;
+  /** Ends the login of this device. Rejects like `login`, and then the session goes on. */
+  logout: () => Promise<void>;
   /** Asks the server whether the session still holds: `true` only if it answered yes. Never rejects. */
   verify: () => Promise<boolean>;
 };
@@ -114,10 +116,16 @@ export function SessionProvider({ children, onLogin }: SessionProviderProps) {
     [onLogin],
   );
 
+  const logout = useCallback(async () => {
+    // Only the server can take the cookie away: it is HttpOnly.
+    await apiRequest('/api/auth/logout', null, { method: 'POST' });
+    setSession({ status: 'signedOut', expired: false });
+  }, []);
+
   const verify = useCallback(() => check(), [check]);
   const value = useMemo(
-    () => ({ status, expired, login, verify }),
-    [status, expired, login, verify],
+    () => ({ status, expired, login, logout, verify }),
+    [status, expired, login, logout, verify],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -1,5 +1,4 @@
 import {
-  CONNECTIONS_PATH,
   GOOGLE_START_PATH,
   GoogleConnectErrorSchema,
   GoogleDisconnectResponseSchema,
@@ -11,7 +10,12 @@ import {
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiRequest, UnreachableError } from '../api/index.js';
-import { Chip, GlassCard, InlineAlert, PillButton, Spinner } from '../components/index.js';
+import { Chip, InlineAlert, PillButton, Spinner } from '../components/index.js';
+import { useConnectionNotice } from '../connection/index.js';
+import { ConfirmButtons } from '../settings/ConfirmButtons.js';
+import { OfflineHint } from '../settings/OfflineHint.js';
+import { SETTINGS_PATHS } from '../settings/paths.js';
+import { SettingsBlock, SettingsSection } from '../settings/SettingsSection.js';
 import { useConnectionStatus } from '../ws/index.js';
 import { useGoogleStatus } from './use-google-status.js';
 
@@ -108,53 +112,32 @@ const STATUS: Record<GoogleStatus, { chip: ReactNode; text: string }> = {
   },
 };
 
-/** A form and not a link: it looks like the other buttons and opens Google as a page. */
-function ConnectButton({ again }: { again: boolean }) {
+/**
+ * A form and not a link: it looks like the other buttons and opens Google as a page. Disabled
+ * without our server, because the page would be traded for an error of the browser.
+ */
+function ConnectButton({ again, disabled }: { again: boolean; disabled: boolean }) {
   return (
     <form method="get" action={GOOGLE_START_PATH}>
-      <PillButton type="submit" variant="primary">
+      <PillButton type="submit" variant="primary" disabled={disabled}>
         {again ? 'Reconectar conta' : 'Conectar conta'}
       </PillButton>
     </form>
   );
 }
 
-/**
- * Asks before disconnecting. "Cancelar" takes the place of "Desconectar" (it is the same button),
- * so a double tap cancels instead of confirming, and the keyboard focus is not lost.
- */
-function DisconnectButtons({ sending, onConfirm }: { sending: boolean; onConfirm: () => void }) {
-  const [asking, setAsking] = useState(false);
-  return (
-    <div className="flex flex-col gap-20">
-      <p role="status" className="text-body-strong m-0 empty:hidden">
-        {asking ? 'Desconectar mesmo? A agenda e as tarefas deixam de atualizar.' : null}
-      </p>
-      <div className="flex flex-wrap gap-20">
-        <PillButton disabled={sending} onClick={() => setAsking(!asking)}>
-          {asking ? 'Cancelar' : 'Desconectar'}
-        </PillButton>
-        {asking ? (
-          <PillButton loading={sending} loadingLabel="desconectando" onClick={onConfirm}>
-            Sim, desconectar
-          </PillButton>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 function GoogleAccount() {
   const status = useGoogleStatus();
   const offline = useConnectionStatus() === 'offline';
-  const search = useSearch({ from: CONNECTIONS_PATH });
+  const cutOff = useConnectionNotice().notice !== 'none';
+  const search = useSearch({ from: SETTINGS_PATHS.conexoes });
   const navigate = useNavigate();
   const [problem, setProblem] = useState(() => problemOf(search));
   const [sending, setSending] = useState(false);
 
   // The result is shown once: reloading the page later must not bring it back.
   useEffect(() => {
-    if (search.google) void navigate({ to: CONNECTIONS_PATH, search: {}, replace: true });
+    if (search.google) void navigate({ to: SETTINGS_PATHS.conexoes, search: {}, replace: true });
   }, [search.google, navigate]);
 
   const disconnect = async () => {
@@ -181,11 +164,9 @@ function GoogleAccount() {
   };
 
   return (
-    <GlassCard as="section" aria-labelledby="google-title" className="gap-14">
-      <div className="flex flex-wrap items-center justify-between gap-12">
-        <h3 id="google-title" className="text-title-state m-0">
-          Google
-        </h3>
+    <SettingsBlock
+      title="Google"
+      aside={
         <div role="status">
           {status ? (
             STATUS[status].chip
@@ -200,12 +181,18 @@ function GoogleAccount() {
             </span>
           )}
         </div>
-      </div>
+      }
+    >
       {problem ? (
         <InlineAlert tone="warn" title={problem.title} description={problem.description} />
       ) : null}
       {status ? (
         <p className="text-body-state text-text-secondary m-0">{STATUS[status].text}</p>
+      ) : null}
+      {cutOff && status !== 'not_configured' ? (
+        <OfflineHint>
+          Sem conexão com o servidor, não dá para conectar nem desconectar agora.
+        </OfflineHint>
       ) : null}
       {status === 'disconnected' || status === 'needs_reauth' ? (
         <>
@@ -213,27 +200,32 @@ function GoogleAccount() {
             Prefira o computador: o Google pode recusar o login no navegador do tablet. Basta
             conectar uma vez, e vale para todos os aparelhos.
           </p>
-          <ConnectButton again={status === 'needs_reauth'} />
+          <ConnectButton again={status === 'needs_reauth'} disabled={cutOff} />
         </>
       ) : null}
       {status === 'connected' ? (
-        <DisconnectButtons sending={sending} onConfirm={() => void disconnect()} />
+        <ConfirmButtons
+          label="Desconectar"
+          question="Desconectar mesmo? A agenda e as tarefas deixam de atualizar."
+          confirmLabel="Sim, desconectar"
+          sending={sending}
+          sendingLabel="desconectando"
+          disabled={cutOff}
+          onConfirm={() => void disconnect()}
+        />
       ) : null}
-    </GlassCard>
+    </SettingsBlock>
   );
 }
 
 /**
- * Accounts the panel uses (E6-02). The design has no screen for it: this one only uses the
- * existing components and tokens. The greeting in the header is the h1 of the page.
+ * Accounts the panel uses (E6-02), in the settings (E5-03). The design has no section for them:
+ * this one only uses the existing components and tokens.
  */
-export function ConnectionsScreen() {
+export function ConnectionsSection() {
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-640 flex-col gap-18 p-4">
-        <h2 className="text-title-card m-0">Conexões</h2>
-        <GoogleAccount />
-      </div>
-    </div>
+    <SettingsSection title="Conexões" description="As contas que o painel usa.">
+      <GoogleAccount />
+    </SettingsSection>
   );
 }

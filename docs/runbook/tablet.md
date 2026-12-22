@@ -66,7 +66,7 @@ A tela cheia fica no grupo **Toolbars and Appearance**: deixe **desligadas** tod
 Se o clima não aparecer, confira nesta ordem: o endereço começa com `https`; a localização do Android está ligada; o app tem a permissão; **Enable Geolocation Access** está ligada.
 
 > [!IMPORTANT]
-> **Conecte a conta do Google pelo computador ou pelo celular, não pelo tablet.** O Google recusa o login dentro de apps como o Fully Kiosk (erro `disallowed_useragent`). A conexão é do servidor: feita uma vez em `https://<dominio>/conexoes`, ela vale para todos os aparelhos.
+> **Conecte a conta do Google pelo computador ou pelo celular, não pelo tablet.** O Google recusa o login dentro de apps como o Fully Kiosk (erro `disallowed_useragent`). A conexão é do servidor: feita uma vez em Configurações, Conexões (`https://<dominio>/conexoes`), ela vale para todos os aparelhos.
 
 ## 5. Modo quiosque, por último
 

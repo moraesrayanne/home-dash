@@ -29,7 +29,7 @@ Guarde o ID e a chave secreta no gerenciador de senhas.
 1. Copie `apps/server/.env.example` para `apps/server/.env`, que o Git ignora.
 2. Preencha `HD_ENV=real`, `HD_ENCRYPTION_KEY` ([como gerar](encryption-key.md)), `HD_GOOGLE_CLIENT_ID` e `HD_GOOGLE_CLIENT_SECRET`, sem aspas nem espaços.
 3. Reinicie o `yarn dev`.
-4. Abra `http://localhost:5173/conexoes`, toque em "Conectar conta" e aceite **todas** as permissões. Deve aparecer "Conectado".
+4. Abra `http://localhost:5173`, toque na engrenagem do rodapé e em **Conexões** (ou vá direto a `http://localhost:5173/conexoes`), toque em "Conectar conta" e aceite **todas** as permissões. Deve aparecer "Conectado".
 
 Na VPS, siga a seção 8 do [`deploy.md`](deploy.md).
 
@@ -43,7 +43,7 @@ Ler a agenda, sem alterar, e ler e gravar as tarefas. Entram os calendários mar
 | --- | --- |
 | `redirect_uri_mismatch` | O endereço da barra e o cadastrado precisam ser idênticos: `localhost` não é `127.0.0.1` |
 | Conectou, mas a agenda não chega | APIs ativas no projeto do cliente (passo 1); calendário visível no Google Agenda |
-| "Google desconectado" | Conecte de novo em `/conexoes` |
+| "Google desconectado" | Conecte de novo em Configurações, Conexões (o aviso do cabeçalho leva até lá) |
 | Desconecta a cada 7 dias | O aplicativo está em "Teste": publique |
 | `disallowed_useragent` | Conecte pelo computador ou celular, não pelo tablet |
 

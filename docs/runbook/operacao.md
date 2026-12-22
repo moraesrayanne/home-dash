@@ -76,6 +76,6 @@ O Compose limita o painel a 1,5 processador e 640 MB no total, então ele não t
 | Tablet diz "Sem conexão" | Abra `https://<dominio>` no celular, fora do Wi-Fi. Se abrir, o problema é o Wi-Fi ou o tablet; se não, `docker compose ps` |
 | Erro 502 | `docker compose logs --tail 50 server` |
 | `server` parou com código 137 | Faltou memória. Anote o que estava sendo feito e reinicie |
-| Google pede para reconectar | Pelo computador, abra `https://<dominio>/conexoes` |
+| Google pede para reconectar | Pelo computador, abra Configurações, Conexões (`https://<dominio>/conexoes`) |
 | Clima não aparece no tablet | [`tablet.md`, seção 4](tablet.md#4-entrar-e-dar-a-localização) |
 | Disco enchendo | `docker system df`. Não use `prune` sem ler a [seção 11 do `deploy.md`](deploy.md#11-limpar-versões-antigas) |

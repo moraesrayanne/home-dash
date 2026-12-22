@@ -64,7 +64,6 @@ Encontradas na auditoria de 2026-12-22, cujo registro abaixo continua como foi m
 - **Carregamento do Início** ([#150](https://github.com/moraesrayanne/home-dash/issues/150)): com movimento reduzido, cada cartão mostra "Carregando" no lugar do contador.
 - **Tela "Sem conexão com o servidor"** ([#151](https://github.com/moraesrayanne/home-dash/issues/151)): tem `h1` e é anunciada. "Abrindo o painel" também ganhou `h1`.
 - **Título da página** ([#152](https://github.com/moraesrayanne/home-dash/issues/152)): um por tela, como "Agenda · Central Inteligente".
-
 - **Degradê do hero** (E6-04): o início passou de `rgb(63 127 240 / 0.92)` para `rgb(58 117 221 / 0.92)`, e o texto branco foi de 4:1 para 4,5:1 ou mais. Falta a validação visual da mantenedora.
 
 ## Auditorias
@@ -72,6 +71,10 @@ Encontradas na auditoria de 2026-12-22, cujo registro abaixo continua como foi m
 ### 2026-12-22 (E6-04): contraste do cartão Seu dia
 
 Medido por pixel em 1280x800, nas prévias `dia-muitos` e `dia-sobrepostos`, contra o ponto mais claro do fundo em volta: texto branco no destaque, 4,6:1; texto secundário na lista, 5,0:1; barras de cor, de 4,3:1 a 7,1:1. As cores do Google Agenda são conferidas em `contrast.test.ts`.
+
+### 2026-12-22 (E5-03): Configurações
+
+Conferido no Chrome em 1280x800 e 1534x730, com o servidor simulado. O percurso com Tab segue a ordem da tela, todos os alvos respondem a 27 px do centro e nada invade o vizinho. O contraste foi **calculado** pelos tokens, no ponto mais claro atrás de cada texto, não medido por pixel: o menor é o texto secundário nos blocos, 4,6:1. O axe passa nas três seções (jsdom). Falta um leitor de tela de verdade e o tablet.
 
 ### 2026-12-22 (E8-02): contraste do cartão Clima
 

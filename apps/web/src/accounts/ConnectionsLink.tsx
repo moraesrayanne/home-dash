@@ -5,7 +5,7 @@ import { CONTROL_STATES, cx, FOCUS_RING, TOUCH_TARGET } from '../components/cx.j
 
 type Props = { primary?: boolean; className?: string; children: ReactNode };
 
-/** Leads to the page of the accounts, with the look of a `PillButton`. */
+/** Leads to the accounts, in the settings, with the look of a `PillButton`. */
 export function ConnectionsLink({ primary = false, className, children }: Props) {
   return (
     <Link
