@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { type AppOptions, buildApp } from '../app.js';
+import { type AppOptions, buildApp } from '../app/index.js';
 
 /**
  * Builds the app for an integration test and closes it afterwards.

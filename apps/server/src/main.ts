@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { buildApp } from './app.js';
+import { buildApp, installGracefulShutdown } from './app/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
 import pkg from '../package.json' with { type: 'json' };
 
@@ -18,5 +18,6 @@ try {
 const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 const app = await buildApp({ version: pkg.version, webDir });
+installGracefulShutdown(app);
 await app.listen({ port: config.port, host: config.host });
 console.log(`@hd/server ${pkg.version} listening on http://${config.host}:${config.port}`);

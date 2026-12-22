@@ -1,6 +1,6 @@
 import { HealthSchema } from '@hd/shared';
 import { describe, expect, it } from 'vitest';
-import { withTestApp } from './test/app.js';
+import { withTestApp } from '../test/app.js';
 
 describe('server', () => {
   it('answers GET /api/health with the shared schema', () =>

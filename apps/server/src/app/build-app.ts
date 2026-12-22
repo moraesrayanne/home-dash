@@ -1,0 +1,50 @@
+import { existsSync } from 'node:fs';
+import fastifyStatic from '@fastify/static';
+import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { healthModule } from '../modules/health/routes.js';
+import { installErrorHandling } from './error-handler.js';
+import type { AppModule } from './types.js';
+
+export interface AppOptions {
+  version: string;
+  /** Directory with the built web app. Served only when it exists (production). */
+  webDir?: string;
+  /** pino-compatible logger (platform/logger, E1-02). Silent when omitted. */
+  logger?: FastifyBaseLogger;
+  /** Extra modules to mount besides the built-in ones (health). */
+  modules?: AppModule[];
+}
+
+/**
+ * Composition root: the only place that wires validation, error handling, modules and,
+ * later, the real or fake providers (HD_ENV).
+ */
+export async function buildApp({
+  version,
+  webDir,
+  logger,
+  modules = [],
+}: AppOptions): Promise<FastifyInstance> {
+  const app = (
+    logger ? Fastify({ loggerInstance: logger }) : Fastify({ logger: false })
+  ).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  installErrorHandling(app);
+
+  for (const mount of [healthModule({ version }), ...modules]) {
+    await mount(app);
+  }
+
+  if (webDir !== undefined && existsSync(webDir)) {
+    await app.register(fastifyStatic, { root: webDir });
+  }
+
+  return app;
+}
