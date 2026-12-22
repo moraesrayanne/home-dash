@@ -30,9 +30,12 @@ export {
   WEATHER_CONDITIONS,
   WeatherConditionSchema,
   WeatherSchema,
+  HEAT_FROM_C,
+  weatherLook,
   type HourlyForecast,
   type Weather,
   type WeatherCondition,
+  type WeatherLook,
 } from './weather.js';
 export { PcGpuMetricsSchema, PcMetricsSchema, type PcGpuMetrics, type PcMetrics } from './pc.js';
 export {

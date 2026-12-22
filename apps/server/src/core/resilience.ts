@@ -5,6 +5,14 @@ import type { IntegrationCause, IntegrationStatus } from '@hd/shared';
  * status shown to the tablet. No I/O and no clock: time and randomness come in as arguments.
  */
 
+/** Thrown by a fetch that lacks a setting. Not a failure: no backoff and no circuit breaker. */
+export class NotConfiguredError extends Error {
+  constructor(message = 'integration not configured') {
+    super(message);
+    this.name = 'NotConfiguredError';
+  }
+}
+
 export interface ResiliencePolicy {
   /** Longest wait between attempts while an integration keeps failing. */
   maxBackoffMs: number;

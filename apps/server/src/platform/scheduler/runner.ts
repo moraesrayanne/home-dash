@@ -9,6 +9,7 @@ import {
   DEFAULT_POLICY,
   DEFAULT_STALE_AFTER_INTERVALS,
   DEFAULT_TIMEOUT_MS,
+  NotConfiguredError,
   circuitState,
   deriveStatus,
   nextDelayMs,
@@ -93,6 +94,13 @@ class StoppedError extends Error {
   constructor() {
     super('runner stopped');
     this.name = 'StoppedError';
+  }
+}
+
+class SupersededError extends Error {
+  constructor() {
+    super('integration source changed');
+    this.name = 'SupersededError';
   }
 }
 
@@ -209,6 +217,20 @@ export class IntegrationRunner {
     return this.run(rt);
   }
 
+  /**
+   * The source changed (for example, another city): the current value belongs to the old one, so
+   * it is dropped from memory, cache and screen, a run in progress is discarded and a new one starts.
+   */
+  async invalidate(key: string): Promise<void> {
+    const rt = this.runtimes.get(key);
+    if (!rt) throw new Error(`unknown integration: ${key}`);
+    const { inflight } = rt;
+    rt.abort?.abort(new SupersededError());
+    this.drop(rt, 'source_changed');
+    await inflight;
+    if (this.running) await this.run(rt);
+  }
+
   /** Hub hook: a tablet opened `view`; refresh what that screen shows, unless it just ran. */
   onViewChanged(view: View): void {
     if (!this.running) return;
@@ -275,10 +297,14 @@ export class IntegrationRunner {
         aborted,
       ]);
       if (!this.running) return;
+      // Aborted after the value arrived but before this line: the value is not wanted anymore.
+      abort.signal.throwIfAborted();
       this.succeed(rt, data ?? null, started);
     } catch (err) {
-      if (!this.running) return;
-      this.fail(rt, err, started);
+      // Whoever superseded this run starts the next one.
+      if (!this.running || err instanceof SupersededError) return;
+      if (err instanceof NotConfiguredError) this.drop(rt, 'not_configured');
+      else this.fail(rt, err, started);
     } finally {
       this.timers.clearTimer(timeout);
       if (onAbort) abort.signal.removeEventListener('abort', onAbort);
@@ -323,6 +349,22 @@ export class IntegrationRunner {
       'integration failed',
     );
     // The last value stays; the card shows it with a warning.
+    this.publish(rt);
+  }
+
+  /** Forgets the value, here and in the cache, and tells the tablets why there is none. */
+  private drop(rt: Runtime, cause: IntegrationCause): void {
+    rt.data = null;
+    rt.fetchedAt = null;
+    rt.failures = 0;
+    rt.lastFailed = true;
+    rt.cause = cause;
+    try {
+      this.cache.delete(rt.spec.key);
+    } catch (err) {
+      this.logger?.warn({ key: rt.spec.key, errorName: errorName(err) }, 'cache delete failed');
+    }
+    this.logger?.info({ key: rt.spec.key, cause }, 'integration value dropped');
     this.publish(rt);
   }
 

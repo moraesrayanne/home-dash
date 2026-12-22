@@ -9,10 +9,11 @@ import { z } from 'zod';
 const seconds = (min: number, max: number) => z.number().int().min(min).max(max);
 
 export const WeatherSettingsSchema = z.object({
-  /** Name shown on the weather card. */
-  city: z.string().trim().min(1).max(80),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
+  /** Name shown on the weather card; null until a location is saved. */
+  city: z.string().trim().min(1).max(80).nullable(),
+  /** Null until a location is saved: without one there is no weather, never another city's. */
+  latitude: z.number().min(-90).max(90).nullable(),
+  longitude: z.number().min(-180).max(180).nullable(),
 });
 
 export const PcSettingsSchema = z.object({
@@ -53,7 +54,7 @@ export type Settings = z.infer<typeof SettingsSchema>;
  * a default inside a partial patch would silently reset the keys the caller did not send.
  */
 export const DEFAULT_SETTINGS: Settings = {
-  weather: { city: 'Belo Horizonte', latitude: -19.9167, longitude: -43.9345 },
+  weather: { city: null, latitude: null, longitude: null },
   pc: { cpuTempLimitC: 90, gpuTempLimitC: 83, alarmSound: false },
   idle: { timeoutSeconds: 300 },
   intervals: {
@@ -70,10 +71,12 @@ export const SettingsPatchSchema = z
   .object({
     weather: WeatherSettingsSchema.partial()
       .strict()
-      .refine((w) => (w.latitude === undefined) === (w.longitude === undefined), {
-        message: 'Informe latitude e longitude juntas.',
-        path: ['latitude'],
-      })
+      .refine(
+        (w) =>
+          (w.latitude === undefined) === (w.longitude === undefined) &&
+          (w.latitude === null) === (w.longitude === null),
+        { message: 'Informe latitude e longitude juntas.', path: ['latitude'] },
+      )
       .optional(),
     pc: PcSettingsSchema.partial().strict().optional(),
     idle: IdleSettingsSchema.partial().strict().optional(),

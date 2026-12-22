@@ -40,12 +40,20 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 | --- | --- | --- | --- |
 | Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Últimos 14 dias de eventos |
 | Google Tasks | OAuth (mesmo login) | A cada 2 min; ao marcar uma tarefa, grava na hora | Lista atual |
-| Open-Meteo (clima) | Sem chave | A cada 15 min | Previsão por hora das próximas 12 h |
+| Open-Meteo (clima) | Sem chave | A cada 15 min e ao mudar a localização | Clima atual, máxima, mínima, sol e 12 h a partir da hora atual |
 | Spotify | OAuth, modo Development | Consulta a cada ~3 s enquanto o Spotify toca e o Início está visível | Última música |
 | Tuya (lâmpadas, tomadas) | Chaves do projeto Tuya Cloud | Consulta a cada ~10 s com a tela Casa aberta; comando enviado na hora | Estado de cada dispositivo |
 | Ar-condicionado (ConnectLife) | Conta ConnectLife | Igual à Tuya, após o teste do aparelho | Estado do aparelho |
 | Agente do PC | Token no cabeçalho, só pelo Tailscale | Envio de ~1 s | Última leitura; PC offline após ~5 s sem mensagens |
 | Fotos | Pasta no servidor | Lista lida ao abrir a tela Fotos | Foto em até 1920 px e miniatura em até 480 px |
+
+Clima (Open-Meteo):
+
+- **Localização:** vem de `settings.weather` e não tem valor padrão. Sem ela, o servidor não consulta a API e publica `status: error` com `cause: not_configured`. Ela virá da localização do aparelho, numa tarefa própria.
+- **Mudança de localização:** o valor anterior é descartado na hora, também do cache (`cause: source_changed`), para a tela nunca mostrar o clima de outra cidade.
+- **Privacidade:** a requisição leva só as coordenadas, arredondadas para duas casas (cerca de 1 km), e elas não vão para o log.
+- **Condição e variação:** o servidor publica a condição do céu. Calor, noite e noite com chuva são derivados da temperatura e do sol por `weatherLook`, em `shared`.
+- **Termos:** uso gratuito não comercial, com um link de crédito para o Open-Meteo onde os dados aparecem.
 
 ## Mensagens do WebSocket
 

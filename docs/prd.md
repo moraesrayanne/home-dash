@@ -166,7 +166,7 @@ O MVP são as fases 0 e 1. A fase 2 só começa depois do teste do ar-condiciona
 - [ ] O ar-condicionado Hisense lê e escreve pelo ConnectLife? (aparelho chega esta semana)
 - [ ] Eventos de aniversário criados pela API disparam notificação no celular?
 - [ ] Quais endpoints do Spotify continuam disponíveis depois das mudanças de fevereiro de 2026?
-- [ ] Cidade usada no clima (o rascunho usa Belo Horizonte)
+- [x] Cidade usada no clima: a da localização do aparelho, sem cidade padrão (o rascunho usava Belo Horizonte)
 - [ ] Visual do modo ocioso
 - [ ] Suporte de parede do tablet
 - [ ] Conteúdo das telas Agenda e Fotos, que no rascunho foram assumidos e não confirmados

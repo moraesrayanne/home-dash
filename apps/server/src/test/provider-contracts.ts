@@ -146,14 +146,19 @@ export function describeMusicProviderContract(name: string, create: () => MusicP
   });
 }
 
-export function describeWeatherProviderContract(name: string, create: () => WeatherProvider): void {
+export function describeWeatherProviderContract(
+  name: string,
+  create: () => WeatherProvider,
+  now: Date,
+): void {
   describe(`WeatherProvider contract: ${name}`, () => {
-    it('returns a valid forecast of the next 12 hours, in order', async () => {
+    it('returns a valid forecast of 12 consecutive hours, starting at the current one', async () => {
       const weather = await create().getWeather();
       expect(WeatherSchema.safeParse(weather).success).toBe(true);
       expect(weather.hourly).toHaveLength(12);
       const times = weather.hourly.map((h) => Date.parse(h.time));
-      expect(times).toEqual([...times].sort((a, b) => a - b));
+      const start = Math.floor(now.getTime() / 3_600_000) * 3_600_000;
+      expect(times).toEqual(times.map((_, i) => start + i * 3_600_000));
     });
   });
 }
