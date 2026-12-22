@@ -3,6 +3,7 @@ import { App } from './App.js';
 import { SessionGate, SessionProvider, useSession } from './auth/index.js';
 import { useOutageRecovery } from './connection/index.js';
 import { ToastProvider } from './notices/index.js';
+import { UPLOAD_PATH } from './photos/index.js';
 import { createAppRouter } from './router.js';
 import { useViewReporter, WsProvider, type WsClient } from './ws/index.js';
 
@@ -21,10 +22,15 @@ function ConnectedApp({ router }: { router: Router }) {
 /** The whole app. The WebSocket lives inside the gate: it connects on login and closes on logout. */
 export function Root({ router: given, wsClient }: RootProps) {
   const [router] = useState(() => given ?? createAppRouter());
-  // Every login lands on the Início, whatever the address was.
-  const goHome = useCallback(() => void router.navigate({ to: '/', replace: true }), [router]);
+  // A login lands on the Início, whatever the tab was. The upload page is the exception: it is
+  // opened by its address on the phone and no tab leads to it. The address is only compared with
+  // that known path, never used as the destination.
+  const openAfterLogin = useCallback(() => {
+    const { pathname } = router.history.location;
+    void router.navigate({ to: pathname === UPLOAD_PATH ? UPLOAD_PATH : '/', replace: true });
+  }, [router]);
   return (
-    <SessionProvider onLogin={goHome}>
+    <SessionProvider onLogin={openAfterLogin}>
       <SessionGate>
         <WsProvider client={wsClient}>
           <ToastProvider>
