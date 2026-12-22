@@ -150,6 +150,8 @@ A tela Início como casca: hora, data, saudação e a grade de cartões (Seu dia
 | --- | --- | --- | --- |
 | [E5-01](https://github.com/moraesrayanne/home-dash/issues/57) | Cabeçalho do Início: hora, dia da semana, data e saudação | web | E2-02, E2-07, E2-03 |
 | [E5-02](https://github.com/moraesrayanne/home-dash/issues/58) | Grade do Início e estados dos cartões | web | E5-01, E2-04 |
+| [E5-03](https://github.com/moraesrayanne/home-dash/issues/174) | Tela de Configurações com Conexões | web | E5-02, E6-02 |
+| [E5-04](https://github.com/moraesrayanne/home-dash/issues/175) | Temas Floresta e Noite | web | E5-03 |
 
 ### [E6](https://github.com/moraesrayanne/home-dash/issues/7) · Google: login e Agenda
 
@@ -182,6 +184,7 @@ Temperatura atual, máxima e mínima, condição e previsão por hora, via Open-
 | [E8-02](https://github.com/moraesrayanne/home-dash/issues/67) | Cartão Clima no Início | web | E8-01, E5-02 |
 | [E8-03](https://github.com/moraesrayanne/home-dash/issues/163) | Localização do aparelho para o clima | web | E8-01 |
 | [E8-04](https://github.com/moraesrayanne/home-dash/issues/169) | Clima pela localização de cada aparelho | server, shared, web | E8-01, E8-02, E8-03 |
+| [E8-05](https://github.com/moraesrayanne/home-dash/issues/173) | Nome da cidade no cartão Clima | server, shared, web | E8-04 |
 
 ### [E9](https://github.com/moraesrayanne/home-dash/issues/10) · Aniversários
 
