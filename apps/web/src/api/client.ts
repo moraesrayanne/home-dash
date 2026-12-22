@@ -30,8 +30,10 @@ type Schema<T> = { parse(data: unknown): T };
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** Sent as JSON. */
+  /** Sent as JSON, except a `FormData`, which goes as multipart (file upload). */
   body?: unknown;
+  /** For requests that are slow by nature, such as an upload. */
+  timeoutMs?: number;
   signal?: AbortSignal | undefined;
   /** The login itself: a 401 there means "wrong password", not "the session ended". */
   isLogin?: boolean;
@@ -71,13 +73,21 @@ export async function apiRequest(
 export async function apiRequest<T>(
   path: `/api/${string}`,
   schema: Schema<T> | null,
-  { method = 'GET', body, signal, isLogin = false }: RequestOptions = {},
+  {
+    method = 'GET',
+    body,
+    signal,
+    isLogin = false,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  }: RequestOptions = {},
 ): Promise<T | void> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (method !== 'GET') headers[CSRF_HEADER] = CSRF_HEADER_VALUE;
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // For a FormData the browser writes the header itself, with the boundary.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['content-type'] = 'application/json';
 
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response;
   let text: string;
   try {
@@ -86,7 +96,7 @@ export async function apiRequest<T>(
       headers,
       cache: 'no-store',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: isForm ? body : JSON.stringify(body) }),
     });
     text = await response.text();
   } catch (cause) {

@@ -35,3 +35,11 @@ export {
   type WeatherCondition,
 } from './weather.js';
 export { PcGpuMetricsSchema, PcMetricsSchema, type PcGpuMetrics, type PcMetrics } from './pc.js';
+export {
+  MAX_PHOTO_BYTES,
+  PHOTO_FIELD,
+  PhotoSchema,
+  PhotoUploadResponseSchema,
+  type Photo,
+  type PhotoUploadResponse,
+} from './photo.js';

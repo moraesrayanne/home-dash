@@ -41,6 +41,21 @@ Um aviso só, no cabeçalho de todas as abas (`ConnectionNotice`, em `apps/web/s
 - **Esmaecido** é o utilitário `stale-data` do `theme.css`: tira a saturação e escurece o vidro. Não usa opacidade, porque os textos já estão no limite de 4,5:1 e 95% de opacidade bastaria para reprová-los. A barra de abas e o cabeçalho não mudam.
 - Uma tela não cria o próprio aviso de servidor fora do ar. Falha de **uma integração** (Google, Tuya) continua no cartão dela.
 
+## Envio de fotos (E15-01)
+
+A página `/fotos/enviar` (`apps/web/src/photos/`) é para o celular, em uma coluna de até 420 px, sem cabeçalho nem barra de abas. O design não a desenhou: esta é a proposta, só com tokens e componentes existentes, **a validar com a mantenedora**.
+
+| Estado da foto | Como aparece |
+| --- | --- |
+| Na fila | `Chip` neutro: "Na fila" |
+| Enviando | `Spinner` e "Enviando" |
+| Salva | `Chip` `success`, ícone `check`: "Salva no painel" |
+| Repetida | `Chip` neutro, ícone `info`: "Já estava no painel" |
+| Erro | `Chip` `danger`, ícone `alert`: "Não enviada", com o motivo embaixo |
+
+- As fotos vão uma de cada vez. O resumo ("2 de 5 concluídas") fica numa região viva, junto de uma barra de progresso.
+- "Tentar de novo" só aparece quando repetir pode resolver (sem conexão, limite de envios), nunca para um arquivo corrompido.
+
 ## Regras que valem para todos
 
 - **Alvo de toque de 56 px** (`--touch-target`): o desenho continua com 36 a 52 px; um pseudo-elemento invisível amplia a área clicável (`TOUCH_TARGET` em `cx.ts`).
