@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ConnectionsSchema } from '../connections/connections.js';
+import { AgendaSchema } from '../domain/calendar.js';
 import { DeviceActionSchema, DeviceSchema } from '../domain/device.js';
 import { PcMetricsSchema } from '../domain/pc.js';
 import { SettingsSchema } from '../settings/settings.js';
@@ -58,10 +59,16 @@ export const DevicesStateSchema = IntegrationStateSchema.extend({
 });
 export type DevicesState = z.infer<typeof DevicesStateSchema>;
 
+/** State of the calendar integration, also in the `snapshot` under `calendar`. */
+export const CalendarStateSchema = IntegrationStateSchema.extend({
+  data: AgendaSchema.nullable(),
+});
+export type CalendarState = z.infer<typeof CalendarStateSchema>;
+
 /** Server to tablet. */
 export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('snapshot', z.record(z.string(), z.unknown())),
-  envelope('calendar.updated', data),
+  envelope('calendar.updated', CalendarStateSchema),
   envelope('tasks.updated', data),
   envelope('device.updated', DevicesStateSchema),
   envelope('player.updated', data),

@@ -13,6 +13,17 @@ export class NotConfiguredError extends Error {
   }
 }
 
+/**
+ * Thrown by a fetch whose account ended the access. Trying sooner or later changes nothing, so
+ * it is not counted as a failure of the provider: the last value stays, marked `needs_reauth`.
+ */
+export class ReauthRequiredError extends Error {
+  constructor(message = 'the account has to be connected again') {
+    super(message);
+    this.name = 'ReauthRequiredError';
+  }
+}
+
 export interface ResiliencePolicy {
   /** Longest wait between attempts while an integration keeps failing. */
   maxBackoffMs: number;

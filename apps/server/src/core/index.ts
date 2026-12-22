@@ -4,6 +4,7 @@ export {
   DEFAULT_STALE_AFTER_INTERVALS,
   DEFAULT_TIMEOUT_MS,
   NotConfiguredError,
+  ReauthRequiredError,
   circuitState,
   deriveStatus,
   nextDelayMs,

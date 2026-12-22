@@ -82,6 +82,21 @@ export function getDayKey(input: DateInput): string {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+/** Moves a day key by whole days: `addDays('2026-12-31', 1)` is `2027-01-01`. */
+export function addDays(dayKey: string, days: number): string {
+  const date = toDate(new Date(`${dayKey}T00:00:00Z`));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Instant of the local midnight that starts a day key, in America/Sao_Paulo. */
+export function getDayStart(dayKey: string): Date {
+  const asUtc = toDate(new Date(`${dayKey}T00:00:00Z`)).getTime();
+  const { year, month, day, hour, minute, second } = getZonedParts(asUtc);
+  const offset = Date.UTC(year, month - 1, day, hour, minute, second) - asUtc;
+  return new Date(asUtc - offset);
+}
+
 /**
  * Relative time to `target` from `now`, rounded to the nearest minute:
  * "agora", "daqui a 5 min", "daqui a 1 h 5 min", "há 5 min".

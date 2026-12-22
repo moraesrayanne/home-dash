@@ -5,7 +5,9 @@ import {
   formatRelativeMinutes,
   formatTime,
   formatWeekday,
+  addDays,
   getDayKey,
+  getDayStart,
   getGreeting,
   getZonedParts,
 } from '../index.js';
@@ -43,6 +45,18 @@ describe('day rollover', () => {
   it('shows 00:00 and never 24:00', () => {
     expect(formatTime(at('2026-12-22T03:00:00Z'))).toBe('00:00');
     expect(getZonedParts(at('2026-12-22T03:00:00Z')).hour).toBe(0);
+  });
+});
+
+describe('day arithmetic', () => {
+  it('moves day keys across months and years', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it('starts a day at the local midnight, also when there was DST', () => {
+    expect(getDayStart('2026-12-22').toISOString()).toBe('2026-12-22T03:00:00.000Z');
+    expect(getDayStart('2018-12-22').toISOString()).toBe('2018-12-22T02:00:00.000Z');
   });
 });
 

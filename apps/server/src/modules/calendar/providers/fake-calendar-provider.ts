@@ -1,17 +1,32 @@
-import type { CalendarEvent } from '@hd/shared';
+import {
+  addDays,
+  getDayKey,
+  getDayStart,
+  type Agenda,
+  type CalendarEvent,
+  type EventCalendar,
+} from '@hd/shared';
+import { selectEvents } from '../events.js';
 import type { CalendarProvider, TimeRange } from '../ports.js';
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 
 export interface FakeOptions {
   /** Clock; the data is a pure function of it. */
   now?: () => Date;
 }
 
-const dateOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+/** Names and colours of the design (DS_07_Cartao_SeuDia). */
+const WORK: EventCalendar = { name: 'Trabalho', color: '#8fb8e8' };
+const HEALTH: EventCalendar = { name: 'Saúde', color: '#f0b35f' };
+const PERSONAL: EventCalendar = { name: 'Pessoal', color: '#6fd3c2' };
+const FAMILY: EventCalendar = { name: 'Família', color: '#f29bc4' };
 
-/** Synthetic events around "today" (UTC), the same for the same clock. No network, no credentials. */
+/**
+ * Synthetic agenda for the simulated mode. At any time there is an event going on, others coming
+ * up, an all-day one today and something tomorrow. No network, no credentials.
+ */
 export class FakeCalendarProvider implements CalendarProvider {
   private readonly now: () => Date;
 
@@ -19,46 +34,51 @@ export class FakeCalendarProvider implements CalendarProvider {
     this.now = options.now ?? (() => new Date());
   }
 
-  listEvents(range: TimeRange): Promise<CalendarEvent[]> {
-    const today = Math.floor(this.now().getTime() / DAY) * DAY;
-    const events: CalendarEvent[] = [];
-    for (let d = -1; d <= 7; d++) {
-      const day = today + d * DAY;
-      events.push({
-        id: `fake-standup-${dateOf(day)}`,
-        title: 'Reunião de equipe',
-        allDay: false,
-        start: new Date(day + 12 * HOUR).toISOString(),
-        end: new Date(day + 13 * HOUR).toISOString(),
-        location: 'Sala 1',
-      });
-    }
-    events.push(
-      {
-        id: 'fake-dinner',
-        title: 'Jantar com a família',
-        allDay: false,
-        start: new Date(today + 22 * HOUR).toISOString(),
-        end: new Date(today + 24 * HOUR).toISOString(),
-      },
-      {
-        id: 'fake-holiday',
-        title: 'Dia livre',
-        allDay: true,
-        start: dateOf(today + 2 * DAY),
-        end: dateOf(today + 3 * DAY),
-      },
-    );
+  listEvents(range: TimeRange): Promise<Agenda> {
+    const now = this.now().getTime();
+    const today = getDayKey(now);
+    // The hour that is running, so the events stay put while it lasts.
+    const hour = Math.floor(now / HOUR) * HOUR;
 
-    const from = range.from.getTime();
-    const to = range.to.getTime();
-    const startMs = (e: CalendarEvent) => Date.parse(e.start);
-    // All-day dates parse as UTC midnight, which matches how they are built above.
-    const endMs = (e: CalendarEvent) => Date.parse(e.end);
-    return Promise.resolve(
-      events
-        .filter((e) => startMs(e) < to && endMs(e) > from)
-        .sort((a, b) => startMs(a) - startMs(b)),
-    );
+    const timed = (
+      id: string,
+      title: string,
+      calendar: EventCalendar,
+      start: number,
+      minutes: number,
+      location?: string,
+    ): CalendarEvent => ({
+      id: `fake-${id}`,
+      title,
+      ...(location ? { location } : {}),
+      calendar,
+      allDay: false,
+      start: new Date(start).toISOString(),
+      end: new Date(start + minutes * MINUTE).toISOString(),
+    });
+    const wholeDays = (id: string, title: string, from: number, days: number): CalendarEvent => ({
+      id: `fake-${id}`,
+      title,
+      calendar: FAMILY,
+      allDay: true,
+      start: addDays(today, from),
+      end: addDays(today, from + days),
+    });
+
+    const events = [
+      timed('now', 'Alinhamento de projeto', WORK, hour, 60, 'Google Meet'),
+      timed('next', 'Consulta médica', HEALTH, hour + 90 * MINUTE, 45, 'Presencial'),
+      timed('later', 'Hora de treinar', PERSONAL, hour + 3 * HOUR, 60, 'Academia'),
+      wholeDays('today', 'Feriado municipal', 0, 1),
+      wholeDays('trip', 'Viagem com a família', 3, 3),
+    ];
+    // One a day, except today, which already has its own: tomorrow, and a past to browse.
+    for (let d = -14; d <= 7; d++) {
+      if (d === 0) continue;
+      const day = addDays(today, d);
+      const nineOClock = getDayStart(day).getTime() + 9 * HOUR;
+      events.push(timed(`weekly-${day}`, 'Reunião semanal', WORK, nineOClock, 60, 'Sala 2'));
+    }
+    return Promise.resolve({ events: selectEvents(events, range), partial: false });
   }
 }
