@@ -112,6 +112,21 @@ describe.each(Object.entries(backgrounds))('non-text contrast (3:1) on %s', (_na
   });
 });
 
+// The border is what tells where a text field is. It is drawn over the field's own fill (ink-a50)
+// and must stand out from the card outside and from the fill inside.
+describe.each(Object.entries(backgrounds))('text field border (3:1) on %s', (_name, bg) => {
+  const fill = over(parse(colors['ink-a50']), bg);
+  const border = over(parse(colors['white-a60']), fill);
+
+  it('against the card', () => {
+    expect(ratio(border, bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('against the fill of the field', () => {
+    expect(ratio(border, fill)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // `stale-data` (theme.css) fades the last data while there is no connection. Same rule: 4.5:1.
 describe('last data without a connection (stale-data)', () => {
   const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');

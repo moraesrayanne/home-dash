@@ -9,7 +9,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': server,
+      // Object form on purpose: the short form ('/api': server) turns on `changeOrigin`, which
+      // rewrites `Host`, and the server then refuses every write because `Origin` differs from it.
+      '/api': { target: server },
       '/ws': { target: server, ws: true },
     },
   },

@@ -69,10 +69,12 @@ const CASES: Case[] = [
 describe.each(CASES)('card $name', (c) => {
   const region = () => screen.getByRole('region', { name: c.title });
 
-  it('loading: skeleton, announced as "Carregando", no counter', async () => {
+  it('loading: skeleton, "Carregando" announced once and visible with reduced motion', async () => {
     const { container } = render(<c.Card status="loading" />);
     expect(region()).toHaveAttribute('aria-busy', 'true');
-    expect(within(region()).getByRole('status')).toHaveTextContent('Carregando');
+    const loading = within(region()).getByRole('status');
+    expect(loading).toHaveTextContent('Carregando');
+    expect(loading).toHaveClass('sr-only', 'motion-reduce:not-sr-only');
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
   });

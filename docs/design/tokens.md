@@ -139,6 +139,7 @@ border: 1px solid rgba(255,255,255,.12);
 | `white-a25` | `rgba(255,255,255,.25)` | Barra de rolagem; slider em 0% |
 | `white-a28` | `rgba(255,255,255,.28)` | Borda da caixa de tarefa pendente; trilho no hero |
 | `white-a30` | `rgba(255,255,255,.30)` | Círculo tracejado do estado vazio de dispositivos |
+| `white-a60` | `rgba(255,255,255,.60)` | Borda de campo de texto; não vem do design: é o menor valor com 3:1 contra o cartão (#149) |
 | `white-a75` / `-a85` / `-a88` / `-a90` | `rgba(255,255,255,.75 / .85 / .88 / .90)` | Textos auxiliares do clima, rótulo de hora, linha Máx/Mín |
 | `ink-a50` / `ink-a55` | `rgba(5,11,26,.50 / .55)` | Caixa do ícone da lâmpada; fundo de chips |
 

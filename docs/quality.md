@@ -11,12 +11,14 @@ Regras que todo componente e toda tela cumprem, e como conferir. Base: requisito
 | Alvo de toque | 56 x 56 px ou mais, mesmo com o desenho menor | `TOUCH_TARGET` em `components/cx.ts` |
 | Foco visível | Contorno de 2 px em `text-accent`, no teclado | `FOCUS_RING` em `components/cx.ts` |
 | Movimento reduzido | Nenhuma animação ou transição roda | regra global em `theme/theme.css` |
-| Carregando | Sempre dito em texto; o spinner nunca é o único sinal | `label` do `Spinner`, `loadingLabel` do `PillButton`, `pendingLabel` do `Toggle` |
+| Carregando | Sempre dito em texto; o spinner nunca é o único sinal | `label` do `Spinner`, `busyLabel` do `GlassCard`, `loadingLabel` do `PillButton`, `pendingLabel` do `Toggle` |
 | Estado | Ícone mais texto; a cor nunca é o único sinal | `Chip`, `InlineAlert`, `EmptyState` |
 
 Detalhes que valem para telas novas:
 
 - **Controle novo:** use os componentes base. Se precisar de um `button` ou link próprio, aplique `FOCUS_RING` e `TOUCH_TARGET`.
+- **Campo de texto:** a borda usa `white-a60`, o menor branco translúcido com 3:1 contra o cartão no pior ponto do fundo.
+- **Tela fora do layout das abas** (como o login): chame `usePageTitle` para dar o título da página. Nas abas, o `AppLayout` já faz isso.
 - **Controles vizinhos:** a área de 56 px é invisível e pode passar por cima do vizinho. Entre dois botões de 36 px, deixe 20 px de espaço; entre dois de 44 px, 12 px.
 - **`Toggle` esperando resposta:** não há espaço para texto no botão. A linha que o contém mostra "Enviando" enquanto `pending`.
 - **Movimento por JavaScript** (`element.animate`, `requestAnimationFrame`, rolagem suave): a regra do CSS não alcança. O código precisa consultar `prefers-reduced-motion`, como faz o `ToastViewport`.
@@ -53,10 +55,15 @@ Roteiro, com `yarn dev` e a janela em 1280x800:
 ## Pendências conhecidas
 
 - **Degradê do hero:** texto branco sobre o início do degradê (`hero-from`) fica perto de 4:1. O texto já é branco, então a saída é escurecer o fundo; `rgb(58 117 221 / 0.92)` chega a 4,5:1. É decisão de design da mantenedora, a tomar antes do cartão de evento. O `contrast.test.ts` registra a falha esperada.
-- **Borda do campo de senha** abaixo de 3:1 quando está sem foco: [#149](https://github.com/moraesrayanne/home-dash/issues/149).
-- **Carregamento do Início sem texto visível** com movimento reduzido: [#150](https://github.com/moraesrayanne/home-dash/issues/150).
-- **Tela "Sem conexão com o servidor"** sem `h1` e sem anúncio ao leitor de tela: [#151](https://github.com/moraesrayanne/home-dash/issues/151).
-- **Título da página** igual em todas as abas: [#152](https://github.com/moraesrayanne/home-dash/issues/152).
+
+### Resolvidas
+
+Encontradas na auditoria de 2026-12-22, cujo registro abaixo continua como foi medido:
+
+- **Borda do campo de senha** ([#149](https://github.com/moraesrayanne/home-dash/issues/149)): passou de `white-a28` para `white-a60`. Falta a validação visual da mantenedora.
+- **Carregamento do Início** ([#150](https://github.com/moraesrayanne/home-dash/issues/150)): com movimento reduzido, cada cartão mostra "Carregando" no lugar do contador.
+- **Tela "Sem conexão com o servidor"** ([#151](https://github.com/moraesrayanne/home-dash/issues/151)): tem `h1` e é anunciada. "Abrindo o painel" também ganhou `h1`.
+- **Título da página** ([#152](https://github.com/moraesrayanne/home-dash/issues/152)): um por tela, como "Agenda · Central Inteligente".
 
 ## Auditorias
 

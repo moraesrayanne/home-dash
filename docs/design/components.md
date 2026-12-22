@@ -4,7 +4,7 @@ Os primitivos do [DS_06](design-system/DS_06_Componentes.dc.html) em `apps/web/s
 
 | Componente | Papel | Estados cobertos |
 | --- | --- | --- |
-| `GlassCard` | Cartão de vidro (raio 28, padding 22, sem sombra) | normal; `busy` (carregando: `aria-busy` e aviso "Carregando") |
+| `GlassCard` | Cartão de vidro (raio 28, padding 22, sem sombra) | normal; `busy` (carregando: `aria-busy` e aviso "Carregando", visível com movimento reduzido) |
 | `PillButton` | Botão de pílula, `secondary` ou `primary`, com ícone opcional | normal, hover, pressionado, foco, `disabled`, `loading` (spinner no lugar do ícone; o texto fica e ganha "(carregando)") |
 | `IconButton` | Botão redondo só com ícone; `label` obrigatório | normal, hover, pressionado, foco, `disabled`; `pressed` com `tone="star"` para favorito |
 | `Toggle` | Interruptor (`role="switch"`), `lg` 56x32 e `sm` 46x26 | ligado, desligado, `pending` (spinner no botão, descrição "Enviando"), `disabled` |

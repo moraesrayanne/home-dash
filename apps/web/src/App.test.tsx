@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App.js';
 import { createAppRouter, createTestHistory } from './router.js';
@@ -80,6 +80,25 @@ describe('tab bar', () => {
       expect(link.className).toContain('h-(--touch-target)');
       expect(link.className).toContain('min-w-(--touch-target)');
     }
+  });
+});
+
+describe('page title', () => {
+  it.each([
+    ['/', 'Início · Central Inteligente'],
+    ['/agenda', 'Agenda · Central Inteligente'],
+    ['/casa', 'Casa · Central Inteligente'],
+    ['/pc', 'PC · Central Inteligente'],
+    ['/fotos', 'Fotos · Central Inteligente'],
+  ])('says the screen at %s', async (path, title) => {
+    renderAt(path);
+    await waitFor(() => expect(document.title).toBe(title));
+  });
+
+  it('follows the tab', async () => {
+    renderAt('/');
+    fireEvent.click(within(await tabBar()).getByRole('link', { name: 'Agenda' }));
+    await waitFor(() => expect(document.title).toBe('Agenda · Central Inteligente'));
   });
 });
 

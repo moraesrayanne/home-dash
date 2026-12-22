@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '../test/axe.js';
 import { COMPONENT_STATES } from '../test/component-states.js';
 import * as components from './index.js';
-import { PillButton, Spinner, Toggle } from './index.js';
+import { GlassCard, PillButton, Spinner, Toggle } from './index.js';
 
 const cases = Object.entries(COMPONENT_STATES).flatMap(([name, states]) =>
   Object.entries(states).map(([state, element]) => ({ name, state, element })),
@@ -42,6 +42,13 @@ describe('loading is told by text, not only by the spinner', () => {
       'sr-only',
       'motion-reduce:not-sr-only',
     );
+  });
+
+  it('shows the text of a busy card when motion is reduced', () => {
+    const { rerender } = render(<GlassCard busy />);
+    expect(screen.getByRole('status')).toHaveClass('sr-only', 'motion-reduce:not-sr-only');
+    rerender(<GlassCard busy busyLabel={null} />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('adds the text to a loading button, visible when motion is reduced and not dimmed', () => {
