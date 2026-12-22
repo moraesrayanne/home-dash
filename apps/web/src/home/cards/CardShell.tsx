@@ -23,6 +23,8 @@ type CardShellProps = {
   empty: (CardCopy & { icon?: IconName | undefined; action?: ReactNode }) | { content: ReactNode };
   // The discreet notice, or the card's own drawing of the failure.
   error: CardCopy | { content: ReactNode };
+  // What will be here, for a card that is not built yet (`soon`).
+  soon?: string;
   onRetry?: (() => void) | undefined;
   retryLabel?: string;
   // Content of the `ready` state.
@@ -43,6 +45,7 @@ export function CardShell({
   skeleton,
   empty,
   error,
+  soon,
   onRetry,
   retryLabel = 'Tentar de novo',
   children,
@@ -97,6 +100,14 @@ export function CardShell({
             headingAs="h3"
           />
         )}
+        {status === 'soon' ? (
+          <EmptyState
+            icon="clock"
+            title="Em breve"
+            {...(soon ? { description: soon } : {})}
+            headingAs="h3"
+          />
+        ) : null}
         {status !== 'error' ? null : 'content' in error ? (
           error.content
         ) : (

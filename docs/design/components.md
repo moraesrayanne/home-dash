@@ -10,7 +10,7 @@ Os primitivos do [DS_06](design-system/DS_06_Componentes.dc.html) em `apps/web/s
 | `Toggle` | Interruptor (`role="switch"`), `lg` 56x32 e `sm` 46x26 | ligado, desligado, `pending` (spinner no botão, descrição "Enviando"), `disabled` |
 | `Slider` | Controle de brilho (input range nativo) | normal, foco, `disabled`; `valueText` para leitor de tela |
 | `Chip` | Etiqueta de status: `neutral`, `danger`, `warn`, `success` | ponto ou ícone mais texto |
-| `Icon` | Ícones do desenho (`plus`, `check`, `alert`, `wifi-off`, `star`, `calendar`, `refresh`, `inbox`) | `filled` para a estrela de favorito |
+| `Icon` | Ícones do desenho (`plus`, `check`, `alert`, `wifi-off`, `star`, `calendar`, `clock`, `refresh`, `inbox`) | `filled` para a estrela de favorito |
 | `Skeleton`, `Spinner` | Carregando | animados; parados com movimento reduzido |
 | `EmptyState` | Estado vazio: círculo com ícone, título, descrição e ação | vazio |
 | `InlineAlert` | Banner discreto de falha de integração (`danger`) ou aviso (`warn`); fica dentro do cartão | erro |
@@ -104,7 +104,7 @@ Seção das Configurações (`apps/web/src/accounts/`). O `AzulConfig` não tem 
 
 A grade e os cinco cartões ficam em `apps/web/src/home/`. Cada cartão tem a sua pasta em `home/cards/<nome>/` (`seu-dia`, `clima`, `spotify`, `casa`, `tarefas`) com dois arquivos: `<Nome>Card.tsx` (esqueleto, vazio e erro, já prontos) e `<Nome>Content.tsx` (o conteúdo, a ser preenchido pelo épico do cartão, sem mexer nos estados).
 
-- **Contrato:** todo cartão recebe `{ status, data, mode, onRetry }`. `status` é `loading`, `empty`, `error` ou `ready`. O `CardShell` desenha a moldura e o estado.
+- **Contrato:** todo cartão recebe `{ status, data, mode, onRetry }`. `status` é `loading`, `empty`, `error`, `ready` ou `soon`. O `soon` mostra "Em breve" e vale para os cartões cuja integração ainda não existe (hoje, Spotify e Sua casa). O `CardShell` desenha a moldura e o estado.
 - **Erro:** aviso discreto (`InlineAlert`) dentro do cartão; os outros seguem. O botão de tentar de novo só aparece se houver `onRetry`.
 - **Status vindo do hub:** um cartão com conteúdo real lê `status`, `data` e `cause` da integração (no Clima eles vêm de uma requisição do próprio aparelho, veja abaixo). Os que ainda são provisórios seguem a regra antiga: com mensagem recebida o cartão fica `ready` (e continua assim se a conexão cair); sem mensagem fica `loading` e passa a `error` quando o cliente WebSocket desiste (`offline`).
 - **Modo da tela** (`home-mode.ts`): `loading` (todos carregando), `offline` (sem internet, com o chip no cabeçalho), `night` (das 21h às 4h59 em America/Sao_Paulo) e `day`. Dia livre e dia cheio não são modos: vêm do status e do conteúdo dos cartões.

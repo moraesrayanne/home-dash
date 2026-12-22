@@ -22,6 +22,7 @@ export function CasaCard({ status, data, mode, onRetry, className }: CardProps<C
         title: 'Nenhum dispositivo',
         description: 'Adicione lâmpadas e tomadas para controlar a casa daqui.',
       }}
+      soon="As luzes e tomadas vão aparecer aqui."
       error={{
         title: 'Casa indisponível',
         description: 'Não foi possível falar com os dispositivos agora.',

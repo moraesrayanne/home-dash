@@ -15,9 +15,10 @@ import {
   type WsClient,
   type WsClientState,
 } from '../ws/index.js';
+import type { CardStatus } from './cards/index.js';
 import { at, timed } from './day-samples.js';
 import { weatherSample } from './weather-samples.js';
-import { getHomeMode, isNight, resolveCardState, type CardStates } from './home-mode.js';
+import { getHomeMode, isNight, type CardStates } from './home-mode.js';
 
 // Controllable client: only what the provider and the hooks use.
 function fakeClient(initial: WsClientState) {
@@ -41,7 +42,6 @@ function fakeClient(initial: WsClientState) {
   return { client, set };
 }
 
-const msg = (type: string) => ({ type, payload: { some: 'data' }, ts: 1 });
 /** The server is simulated here: no position is needed. */
 const weather: WeatherResponse = {
   status: 'ok',
@@ -63,6 +63,9 @@ const CALENDAR = {
 const TASKS_MESSAGE = { type: 'tasks.updated', payload: TASKS, ts: 1 };
 const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
 const cardsOf = () => NAMES.map((name) => screen.getByRole('region', { name }));
+
+/** Seu dia, Clima and Para hoje in one status; Spotify and Sua casa are not built yet. */
+const waiting = (status: string) => [status, status, 'soon', 'soon', status];
 
 // 09:15 in Sao Paulo (UTC-3).
 const DAY = '2026-12-14T12:15:00Z';
@@ -107,21 +110,21 @@ describe('Início screen', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toEqual([headings[0]]);
   });
 
-  it('loading (InicioFull_Loading): every card is a skeleton while there is no data', async () => {
+  it('loading (InicioFull_Loading): every built card is a skeleton while there is no data', async () => {
     const { container } = renderHome({ status: 'connecting', messages: {} });
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(waiting('loading'));
     expect(container.querySelector('[data-mode="loading"]')).not.toBeNull();
     await expectNoA11yViolations(container);
   });
 
   it('keeps showing skeletons while reconnecting (it may still get data)', () => {
     renderHome({ status: 'reconnecting', messages: {} });
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(waiting('loading'));
   });
 
-  it('no internet (InicioFull_SemInternet): every card shows its notice and the header a chip', async () => {
+  it('no internet (InicioFull_SemInternet): every built card shows its notice and the header a chip', async () => {
     const { container } = renderHome({ status: 'offline', messages: {} });
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('error'));
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(waiting('error'));
     expect(screen.getByText('Sem conexão com o servidor')).toBeInTheDocument();
     expect(screen.getByText('Agenda desconectada')).toBeInTheDocument();
     expect(container.querySelector('[data-mode="offline"]')).not.toBeNull();
@@ -138,19 +141,17 @@ describe('Início screen', () => {
     const tasks = cards.pop();
     const others = cards;
     expect(tasks!.getAttribute('data-status')).toBe('ready');
-    expect(others.map((c) => c.getAttribute('data-status'))).toEqual(Array(4).fill('error'));
+    expect(others.map((c) => c.getAttribute('data-status'))).toEqual(waiting('error').slice(0, 4));
   });
 
   it('keeps the last data when the connection drops and shows it again when it returns', async () => {
     server.use(http.post(WEATHER_PATH, () => HttpResponse.json(weather)));
     const all = {
       'calendar.updated': { type: 'calendar.updated', payload: CALENDAR, ts: 1 },
-      'player.updated': msg('player.updated'),
-      'device.updated': msg('device.updated'),
       'tasks.updated': TASKS_MESSAGE,
     } as never;
     const { set } = renderHome({ status: 'online', messages: all });
-    const expected = ['ready', 'ready', 'ready', 'ready', 'ready'];
+    const expected = waiting('ready');
     await waitFor(() =>
       expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(expected),
     );
@@ -166,8 +167,8 @@ describe('Início screen', () => {
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual([
       'loading',
       'ready',
-      'loading',
-      'loading',
+      'soon',
+      'soon',
       'loading',
     ]);
   });
@@ -195,19 +196,19 @@ describe('Início screen', () => {
 
   it('renders on its own, without a WebSocket provider (loading)', () => {
     render(<HomeScreen />);
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(waiting('loading'));
   });
 });
 
 describe('home mode', () => {
-  const states = (...s: Array<'loading' | 'empty' | 'error' | 'ready'>): CardStates => ({
+  const states = (...s: CardStatus[]): CardStates => ({
     seuDia: { status: s[0]! },
     clima: { status: s[1]! },
     spotify: { status: s[2]! },
     casa: { status: s[3]! },
     tarefas: { status: s[4]! },
   });
-  const allOf = (s: 'loading' | 'empty' | 'error' | 'ready') => states(s, s, s, s, s);
+  const allOf = (s: CardStatus) => states(s, s, s, s, s);
   const day = new Date(DAY).getTime();
   const night = new Date(NIGHT).getTime();
 
@@ -230,16 +231,17 @@ describe('home mode', () => {
       'day',
     ],
     ['all loading', 'connecting', allOf('loading'), day, 'loading'],
+    [
+      'cards not built yet do not count',
+      'connecting',
+      states('loading', 'loading', 'soon', 'soon', 'loading'),
+      day,
+      'loading',
+    ],
     ['loading beats night', 'online', allOf('loading'), night, 'loading'],
     ['free day (empty cards) in the day', 'online', allOf('empty'), day, 'day'],
     ['ready at night', 'online', allOf('ready'), night, 'night'],
   ])('%s', (_name, connection, s, now, expected) => {
     expect(getHomeMode(s, connection, now)).toBe(expected);
-  });
-
-  it('resolveCardState: data wins; without data, offline is an error and the rest is loading', () => {
-    expect(resolveCardState(true, 1, 'offline')).toEqual({ status: 'ready', data: 1 });
-    expect(resolveCardState(false, undefined, 'offline')).toEqual({ status: 'error' });
-    expect(resolveCardState(false, undefined, 'online')).toEqual({ status: 'loading' });
   });
 });

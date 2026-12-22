@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useGoogleStatus } from '../accounts/index.js';
 import { useTasks, type TaskActions } from '../tasks/index.js';
 import { useDeviceWeather, type LocationStatus } from '../weather/index.js';
-import { latestState, useOptionalWsState, type DataMessage } from '../ws/index.js';
+import { latestState, useOptionalWsState } from '../ws/index.js';
 import {
   parseCalendar,
   resolveClimaState,
@@ -12,15 +12,11 @@ import {
   type HomeMode,
 } from './cards/index.js';
 import { useNow } from './use-now.js';
-import { getHomeMode, resolveCardState, type CardId, type CardStates } from './home-mode.js';
+import { getHomeMode, type CardId, type CardStates } from './home-mode.js';
 
-// Which hub message feeds each card whose content is not built yet: any message makes it `ready`.
-// Clima is not here, because its data is of this device and comes from a request (`weather/`), nor
-// the tasks, which have their own store (`tasks/`).
-const MESSAGE_OF: Record<Exclude<CardId, 'clima' | 'seuDia' | 'tarefas'>, DataMessage['type']> = {
-  spotify: 'player.updated',
-  casa: 'device.updated',
-};
+// Spotify and Sua casa have no integration yet (epics E13 and E11): they say so instead of loading
+// forever. When the epic lands, its card gets its state here like the others.
+const SOON: CardState = { status: 'soon' };
 
 type HomeState = {
   states: CardStates;
@@ -41,15 +37,11 @@ export function useHomeState(): HomeState {
   const messages = ws?.messages;
   const received = latestState(messages ?? {}, 'calendar.updated', 'calendar');
   const calendar = useMemo(() => parseCalendar(received), [received]);
-  const of = (id: keyof typeof MESSAGE_OF): CardState => {
-    const message = messages?.[MESSAGE_OF[id]];
-    return resolveCardState(message !== undefined, message?.payload, connection);
-  };
   const states: CardStates = {
     seuDia: resolveSeuDiaState(calendar, google, connection),
     clima: resolveClimaState(weather, connection),
-    spotify: of('spotify'),
-    casa: of('casa'),
+    spotify: SOON,
+    casa: SOON,
     tarefas: resolveTarefasState(tasks.view, google, connection),
   };
   return {
