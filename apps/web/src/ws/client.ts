@@ -2,6 +2,7 @@ import {
   ServerMessageSchema,
   type NoticePayload,
   type ServerMessage,
+  type TabletMessage,
   type View,
   parseMessage,
 } from '@hd/shared';
@@ -44,6 +45,12 @@ export type WsClientOptions = {
   onInvalidMessage?: (reason: string, type?: string) => void;
 };
 
+type WithoutTime<T> = T extends unknown ? Omit<T, 'ts'> : never;
+/** What a screen may ask of the server; the client adds the time. */
+export type Command = WithoutTime<
+  Exclude<TabletMessage, { type: 'ping' | 'pong' | 'view.changed' }>
+>;
+
 const OPEN = 1;
 
 /** Relative `/ws` of the page's own server: the tablet never talks to anything else. */
@@ -79,8 +86,11 @@ export function createWsClient(options: WsClientOptions) {
     listeners.forEach((listener) => listener());
   };
 
-  const sendRaw = (type: string, payload: unknown) => {
-    if (socket?.readyState === OPEN) socket.send(JSON.stringify({ type, payload, ts: now() }));
+  /** False when there is no open connection: nothing was sent, and nothing is kept for later. */
+  const sendRaw = (type: string, payload: unknown): boolean => {
+    if (socket?.readyState !== OPEN) return false;
+    socket.send(JSON.stringify({ type, payload, ts: now() }));
+    return true;
   };
 
   const armWatchdog = () => {
@@ -192,6 +202,10 @@ export function createWsClient(options: WsClientOptions) {
       current?.close();
       failures = 0;
       setState({ status: 'connecting' });
+    },
+    /** Sends a command. False when it could not be sent; true does not mean the server did it. */
+    send(command: Command): boolean {
+      return sendRaw(command.type, command.payload);
     },
     /** Tells the server which screen is open (also re-sent after every reconnect). */
     reportView(next: View) {

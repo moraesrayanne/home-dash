@@ -7,6 +7,7 @@ import { ToastProvider } from './notices/index.js';
 import { UPLOAD_PATH } from './photos/index.js';
 import { createAppRouter } from './router.js';
 import { WeatherProvider } from './weather/index.js';
+import { TasksProvider } from './tasks/index.js';
 import { useViewReporter, WsProvider, type WsClient } from './ws/index.js';
 
 type Router = ReturnType<typeof createAppRouter>;
@@ -40,7 +41,9 @@ export function Root({ router: given, wsClient }: RootProps) {
         <WsProvider client={wsClient}>
           <WeatherProvider>
             <ToastProvider>
-              <ConnectedApp router={router} />
+              <TasksProvider>
+                <ConnectedApp router={router} />
+              </TasksProvider>
             </ToastProvider>
           </WeatherProvider>
         </WsProvider>

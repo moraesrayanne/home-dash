@@ -14,8 +14,12 @@ home-dash/
 │   └── shared/               contratos Zod e tipos usados por web, server e agent
 ├── deploy/                   como rodar na VPS
 │   ├── compose.yaml          server + caddy + volume (produção)
-│   ├── Caddyfile             HTTPS, cabeçalhos de segurança, proxy
+│   ├── compose.shared-proxy.yaml   complemento: atrás de outro proxy da mesma máquina
+│   ├── panel.caddy           cabeçalhos de segurança e proxy, comuns aos dois modos
+│   ├── Caddyfile · Caddyfile.shared-proxy   entrada direta (HTTPS) ou atrás do outro proxy
+│   ├── backup-db.sh · restore-db.sh         cópia e restauração do banco
 │   └── .env.example          variáveis, só com valores de exemplo
+├── tools/                    regras de lint, hooks e o teste da pilha de produção (tools/deploy)
 ├── docs/                     PRD, arquitetura, ADRs, backlog, runbooks (pt-BR)
 │   ├── adr/ · runbook/ · design/ · releases/
 ├── .github/                  workflows, modelos de issue e de PR, dependabot
