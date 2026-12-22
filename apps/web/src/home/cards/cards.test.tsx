@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '../../test/axe.js';
-import { CasaCard, ClimaCard, SeuDiaCard, SpotifyCard, TarefasCard } from './index.js';
+import { CasaCard, SeuDiaCard, SpotifyCard, TarefasCard } from './index.js';
 import type { CardProps, CardStatus } from './index.js';
 
 type Case = {
@@ -15,6 +15,7 @@ type Case = {
   retry: string;
 };
 
+// Clima has real content and its own file: clima/clima.test.tsx.
 const CASES: Case[] = [
   {
     name: 'Seu dia',
@@ -24,15 +25,6 @@ const CASES: Case[] = [
     empty: ['Dia livre', 'Nenhum compromisso hoje. Aproveite para descansar.'],
     error: ['Agenda desconectada', 'Não foi possível sincronizar com o Google Agenda.'],
     retry: 'Reconectar',
-  },
-  {
-    name: 'Clima',
-    Card: ClimaCard,
-    title: 'Clima',
-    counter: {},
-    empty: ['Sem previsão', 'Ainda não há dados do clima.'],
-    error: ['Clima indisponível', 'Sem conexão com o serviço de previsão.'],
-    retry: 'Tentar de novo',
   },
   {
     name: 'Spotify',

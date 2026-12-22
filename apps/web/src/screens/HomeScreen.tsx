@@ -8,5 +8,5 @@ export function HomeScreen() {
   const live = useHomeState();
   const preview = import.meta.env.DEV ? readPreview(window.location.search) : null;
   const { states, mode } = preview ?? live;
-  return <HomeGrid states={states} mode={mode} />;
+  return <HomeGrid states={states} mode={mode} location={preview?.location} />;
 }

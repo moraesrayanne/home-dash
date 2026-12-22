@@ -2,22 +2,29 @@ import { cx } from '../../../components/cx.js';
 import { Skeleton } from '../../../components/index.js';
 import { CardShell } from '../CardShell.js';
 import type { CardProps } from '../types.js';
+import type { ClimaData } from './clima-state.js';
 import { ClimaContent } from './ClimaContent.js';
+import { ClimaLocationPrompt, type DeviceLocation } from './ClimaLocationPrompt.js';
 
-// Data of the card. Typed by the epic that fills it; the shell only needs `status`.
-export type ClimaData = unknown;
+type ClimaCardProps = CardProps<ClimaData> & {
+  // The button of the `empty` state, which here means "no location saved yet".
+  location?: DeviceLocation | undefined;
+};
 
-// Clima: loading, empty and failure are done here; the content is `ClimaContent`.
-export function ClimaCard({ status, data, mode, onRetry, className }: CardProps<ClimaData>) {
+const FRAME = 'h-272 shrink-0';
+
+// Clima: the frame of the other cards while there is no weather; `ClimaContent` when there is.
+export function ClimaCard({ status, data, mode, onRetry, location, className }: ClimaCardProps) {
+  if (status === 'ready' && data) {
+    return <ClimaContent data={data} mode={mode} className={cx(FRAME, className)} />;
+  }
   return (
     <CardShell
       title="Clima"
-      status={status}
-      counter={undefined}
-      className={cx('h-272 shrink-0', className)}
+      status={status === 'ready' ? 'error' : status}
+      className={cx(FRAME, className)}
       onRetry={onRetry}
-      retryLabel="Tentar de novo"
-      empty={{ icon: 'inbox', title: 'Sem previsão', description: 'Ainda não há dados do clima.' }}
+      empty={{ content: <ClimaLocationPrompt location={location} /> }}
       error={{ title: 'Clima indisponível', description: 'Sem conexão com o serviço de previsão.' }}
       skeleton={
         <div className="flex min-h-0 flex-1 flex-col justify-between">
@@ -38,8 +45,6 @@ export function ClimaCard({ status, data, mode, onRetry, className }: CardProps<
           </div>
         </div>
       }
-    >
-      <ClimaContent data={data} mode={mode} />
-    </CardShell>
+    />
   );
 }

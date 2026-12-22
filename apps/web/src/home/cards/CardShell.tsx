@@ -19,7 +19,8 @@ type CardShellProps = {
   status: CardStatus;
   // Placeholder drawn while loading (decorative; the header says "Carregando").
   skeleton: ReactNode;
-  empty: CardCopy & { icon?: IconName | undefined; action?: ReactNode };
+  // The empty state of the design, or the card's own content when it has a question to ask.
+  empty: (CardCopy & { icon?: IconName | undefined; action?: ReactNode }) | { content: ReactNode };
   error: CardCopy;
   onRetry?: (() => void) | undefined;
   retryLabel?: string;
@@ -84,7 +85,9 @@ export function CardShell({
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-14">
         {status === 'loading' ? skeleton : null}
-        {status === 'empty' ? (
+        {status !== 'empty' ? null : 'content' in empty ? (
+          empty.content
+        ) : (
           <EmptyState
             title={empty.title}
             {...(empty.icon ? { icon: empty.icon } : {})}
@@ -92,7 +95,7 @@ export function CardShell({
             {...(empty.action ? { action: empty.action } : {})}
             headingAs="h3"
           />
-        ) : null}
+        )}
         {status === 'error' ? (
           <InlineAlert
             title={error.title}

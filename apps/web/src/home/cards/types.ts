@@ -1,6 +1,9 @@
 /** The four states every Início card can be in (DS_07 to DS_11). */
 export type CardStatus = 'loading' | 'empty' | 'error' | 'ready';
 
+/** What `useHomeState` works out for one card. */
+export type CardState<TData = unknown> = { status: CardStatus; data?: TData };
+
 /** Whole-screen variation of the Início (see `home-mode.ts`). Cards may adapt their content. */
 export type HomeMode = 'day' | 'night' | 'offline' | 'loading';
 
