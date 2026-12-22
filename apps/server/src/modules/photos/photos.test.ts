@@ -130,7 +130,8 @@ const phonePhoto = () =>
     .jpeg()
     .toBuffer();
 
-describe('a 12 MP phone photo', () => {
+// Draws and processes a real 12 MP picture: slow on a busy machine, so it gets more than 5 s.
+describe('a 12 MP phone photo', { timeout: 30_000 }, () => {
   it('is kept upright at 1920 px, with a thumbnail and no metadata at all', async () => {
     const original = await phonePhoto();
     const before = await sharp(original).metadata();

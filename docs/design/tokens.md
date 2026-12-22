@@ -324,6 +324,9 @@ Grade: `display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:18px`
 
 Cabeçalho: `height:104; flex-shrink:0; display:flex; align-items:flex-end; justify-content:space-between`. Navegação: três colunas (300 px, pill centralizado, 300 px), engrenagem à direita, borda superior `1px rgba(255,255,255,.08)`, padding-top 6.
 
+> [!NOTE]
+> No código, o cabeçalho tem 64 px e a linha acima do menu tem 18 px dos dois lados (decisão da mantenedora, 2026-12-22). Os 104 px do design contam com o nome da casa e a cidade, que ainda não estão no painel; sem eles sobrava um vazio no topo. Se esses textos entrarem, reveja a altura.
+
 Os cartões isolados (`Inicio_*`) têm alturas 558 / 270 / 280 só para visualização; vale 551 / 263 / 273 da tela cheia.
 
 ## Pendências para a E2-01
