@@ -3,6 +3,13 @@
 # Own project name, so it never collides with the Zomboid stack on the same host.
 name: home-dash
 
+# At most 3 files of 10 MB per container, so the logs never fill the shared disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 services:
   server:
     build:
@@ -23,6 +30,7 @@ services:
       HD_GOOGLE_CLIENT_SECRET: ${HD_GOOGLE_CLIENT_SECRET:-}
       # Origin of the return address registered at Google.
       HD_PUBLIC_URL: https://${HD_DOMAIN:-localhost}
+      HD_AGENT_NETWORKS: ${HD_AGENT_NETWORKS:-}
       # The server is reachable only through Caddy, so its forwarded headers can be trusted.
       HD_TRUST_PROXY: 'true'
     volumes:
@@ -34,6 +42,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    logging: *logging
     deploy:
       resources:
         limits:
@@ -52,7 +61,7 @@ services:
       retries: 3
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     depends_on:
       server:
@@ -65,6 +74,7 @@ services:
       HD_DOMAIN: ${HD_DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./panel.caddy:/etc/caddy/panel.caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     cap_drop:
@@ -73,6 +83,7 @@ services:
       - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
+    logging: *logging
     deploy:
       resources:
         limits:

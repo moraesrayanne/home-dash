@@ -1,19 +1,7 @@
-# Provisional Caddyfile (E0-10). The real domain and final headers come with E4-01.
+# Caddy in front of the internet: it owns ports 80 and 443 and gets the certificate by itself.
 # HD_DOMAIN comes from deploy/.env; "localhost" makes Caddy issue a local, untrusted certificate.
+import panel.caddy
+
 {$HD_DOMAIN:localhost} {
-	encode zstd gzip
-
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "no-referrer"
-		-Server
-	}
-
-	# The PC agent endpoint is never published: it is reached over Tailscale only (see
-	# docs/runbook/agent-token.md). The server also checks the source network and the token.
-	@agent path /ws/agent /ws/agent/*
-	respond @agent 404
-
-	reverse_proxy server:3000
+	import panel
 }
