@@ -17,6 +17,16 @@ Os primitivos do [DS_06](design-system/DS_06_Componentes.dc.html) em `apps/web/s
 | `BigNumber` | Numeral grande com a unidade sempre visível | com valor; sem leitura (traço, unidade mantida) |
 | `Eyebrow` | Rótulo de seção em maiúsculas | normal e `hero` |
 
+## Avisos na tela (E2-05)
+
+O design não desenhou o aviso por cima da tela (RF-04); ele foi montado só com tokens e peças existentes (vidro, raio 14, borda por nível, ícone mais texto). Se a mantenedora desenhar outro, ajustar `ToastViewport`.
+
+- **Fonte:** mensagem `notice` do servidor (`level`, `text`, `durationMs` opcional) ou `useNotify()` no próprio front (falha de comando, cena acionada). Os dois entram na mesma fila.
+- **Fila:** no máximo 3 na tela (`MAX_VISIBLE`) e 8 esperando; repetido (mesmo nível e texto) é ignorado. Mais importante passa na frente: `error`, `warn`, `success`, `info`; com a tela cheia, um aviso mais importante que todos substitui o mais antigo dos menos importantes.
+- **Tempo:** o do servidor, ou 4 s (`info`, `success`), 6 s (`warn`), 8 s (`error`). O relógio começa quando o aviso aparece, não quando entra na fila. Botão de dispensar com área de toque de 56 px.
+- **Acessibilidade:** duas regiões vivas sempre montadas; `role="alert"` para `error`, `role="status"` para o resto. Nível sempre tem ícone mais texto.
+- **Movimento reduzido:** sem a animação de entrada (e a regra global do `theme.css` zera o resto).
+
 ## Regras que valem para todos
 
 - **Alvo de toque de 56 px** (`--touch-target`): o desenho continua com 36 a 52 px; um pseudo-elemento invisível amplia a área clicável (`TOUCH_TARGET` em `cx.ts`).

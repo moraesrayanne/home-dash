@@ -1,3 +1,4 @@
+import type { NoticePayload } from '@hd/shared';
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import type { ViewReporter } from '../layout/view-reporter.js';
@@ -64,4 +65,10 @@ export function useOptionalWsState(): WsClientState | null {
 export function useViewReporter(): ViewReporter {
   const client = useClient();
   return useMemo(() => (view) => client.reportView(toWireView(view)), [client]);
+}
+
+/** Calls `onNotice` for every `notice` the server sends. Does nothing without a `<WsProvider>`. */
+export function useNoticeStream(onNotice: (notice: NoticePayload) => void): void {
+  const client = useContext(WsContext);
+  useEffect(() => client?.onNotice(onNotice), [client, onNotice]);
 }
