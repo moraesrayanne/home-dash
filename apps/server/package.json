@@ -4,6 +4,20 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "typecheck": "yarn run -T tsc --noEmit"
+    "dev": "tsx watch src/main.ts",
+    "build": "node build.mjs",
+    "typecheck": "yarn run -T tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@hd/shared": "workspace:^",
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
   }
 }
