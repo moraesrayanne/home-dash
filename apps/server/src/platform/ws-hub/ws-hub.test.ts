@@ -82,10 +82,22 @@ describe('ws hub over a real socket', () => {
     await Promise.all([a.next('snapshot'), b.next('snapshot'), agent.opened]);
     await until(() => hub.size === 3);
 
-    expect(hub.broadcast('tasks.updated', { items: [] })).toBe(2);
-    expect((await a.next('tasks.updated')).payload).toEqual({ items: [] });
-    expect((await b.next('tasks.updated')).type).toBe('tasks.updated');
+    expect(hub.broadcast('player.updated', { items: [] })).toBe(2);
+    expect((await a.next('player.updated')).payload).toEqual({ items: [] });
+    expect((await b.next('player.updated')).type).toBe('player.updated');
     expect(agent.inbox).toHaveLength(0);
+  });
+
+  it('sends a notice only to the client that asked', async () => {
+    const { hub, url } = await start();
+    const a = connect(url);
+    const b = connect(url);
+    await Promise.all([a.next('snapshot'), b.next('snapshot')]);
+    const [first] = hub.clients('tablet');
+    expect(hub.notify(first!, { level: 'error', text: 'Falhou' })).toBe(true);
+    await until(() => a.inbox.length + b.inbox.length === 1);
+    hub.disconnect(first!);
+    expect(hub.notify(first!, { level: 'error', text: 'Falhou' })).toBe(false);
   });
 
   it('sends pc.metrics only to tablets that have the pc screen open', async () => {
@@ -177,7 +189,7 @@ describe('ws hub over a real socket', () => {
     expect(hub.size).toBe(1);
     c.ws.close();
     await until(() => hub.size === 0);
-    expect(hub.broadcast('tasks.updated', {})).toBe(0);
+    expect(hub.broadcast('player.updated', {})).toBe(0);
   });
 
   it('closes a client whose snapshot fails', async () => {

@@ -39,7 +39,7 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 | Integração | Autenticação | Atualização | Cache |
 | --- | --- | --- | --- |
 | Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Eventos de 14 dias atrás até 7 dias à frente |
-| Google Tasks | OAuth (mesmo login) | A cada 2 min; ao marcar uma tarefa, grava na hora | Lista atual |
+| Google Tasks | OAuth (mesmo login) | A cada 2 min; ao concluir, reabrir ou criar uma tarefa, grava na hora | Pendentes e concluídas hoje, de uma lista |
 | Open-Meteo (clima) | Sem chave | Quando um aparelho pede, no máximo a cada 15 min por lugar | Clima atual, máxima, mínima, sol e 12 h a partir da hora atual |
 | Spotify | OAuth, modo Development | Consulta a cada ~3 s enquanto o Spotify toca e o Início está visível | Última música |
 | Tuya (lâmpadas, tomadas) | Chaves do projeto Tuya Cloud | Consulta a cada ~10 s com a tela Casa aberta; comando enviado na hora | Estado de cada dispositivo |
@@ -57,7 +57,20 @@ Agenda (Google Calendar, E6-03, `apps/server/src/modules/calendar`):
 - **Falhas:** um calendário que falha fica de fora e a resposta vai com `partial: true`. Sem conta: `error` com `not_configured`. Acesso encerrado: último valor com `needs_reauth`. Rede ou cota: último valor, `stale`. Um 401 renova o token uma vez; fora isso, nada é repetido antes da próxima consulta.
 - **Troca de conta:** conectar e desconectar apagam na hora a agenda da memória e do cache, e uma consulta em andamento é descartada (`IntegrationRunner.restart`).
 - **Cache:** a tabela `cache` guarda só o que vai para o web, sem criptografia. Cada consulta substitui a anterior; desconectar apaga. Com o acesso encerrado ou sem rede, o último valor fica até reconectar ou desconectar. No modo simulado nada é guardado.
-- **Para as tarefas (E7-01):** o caminho é o mesmo: `GoogleApi` (token, 401 e erros), uma `IntegrationSpec` e a chave dela em `googleKeys`, no `main.ts`.
+
+Tarefas (Google Tasks, E7-01 e E7-02, `apps/server/src/modules/tasks`):
+
+- **Qual lista:** uma só, a de `tasks.listId` nas configurações (`PUT /api/settings`). Sem escolha, ou se a escolhida sumir, vale a primeira da conta. Trocar a lista apaga a anterior da tela e consulta de novo na hora.
+- **Quais tarefas:** as pendentes, na ordem da usuária no Google (cada subtarefa logo depois da sua tarefa; se a principal não está pendente, no fim), e depois as concluídas hoje em São Paulo, da mais recente para a mais antiga. Ficam de fora as apagadas e as sem título. Tarefas atribuídas no Docs ou no Chat entram, porque o Google as mostra na mesma lista.
+- **Concluída, oculta e limpa:** o Google marca como `hidden` as tarefas concluídas nos aplicativos dele e também as que saíram com "limpar concluídas". A API não diz qual foi o caso, então uma concluída hoje aparece até a meia-noite mesmo depois de limpa.
+- **O que vai para o web:** `id`, `title` (uma linha, até 500 caracteres), `done` e `due` (só o dia, opcional; o cartão do Início não o mostra). Notas e links nem são pedidos ao Google.
+- **Tamanho:** até 30% de uma mensagem de 64 KB, com um quarto disso reservado para as concluídas. O que não cabe sai do fim de cada grupo.
+- **Concluir e reabrir (`task.toggle`):** a lista muda para todos os aparelhos na hora e a gravação segue. O comando leva o estado desejado, não uma inversão: repetir não grava de novo, e vários toques seguidos na mesma tarefa terminam no último, com uma gravação por vez.
+- **Criar (`task.add`):** a tarefa só aparece quando o Google confirma, já com o `id` verdadeiro e no topo da lista.
+- **Sem duplicar:** a API do Google não aceita um identificador de quem pede. Por isso o `commandId`, criado pelo aparelho a cada intenção, é lembrado por 10 minutos, em memória: repetir o comando não cria outra tarefa. Sem `commandId`, o mesmo título durante a gravação ou até 3 s depois conta como toque duplo.
+- **Leitura contra escrita:** uma consulta que começou antes de uma gravação terminar pode trazer o estado antigo. O que foi gravado vale por cima dela, até uma consulta mais nova.
+- **Falhas:** a lista volta ao que se sabe que está no Google e quem pediu recebe um `notice`. Nada fica guardado para depois. Só um 401 é repetido, uma vez, com o token renovado, porque o Google recusou antes de gravar. Se o resultado é desconhecido (tempo esgotado, conexão caída no meio, erro 5xx ou resposta sem sentido), nada é repetido: o aviso diz isso e uma nova consulta mostra o que ficou no Google. Uma gravação tem 8 s, porque o cartão desiste em 10.
+- **Conta:** os estados e a troca de conta são os mesmos da agenda. Uma gravação em andamento é cancelada quando a conta ou a lista muda.
 
 Clima (Open-Meteo):
 
@@ -78,7 +91,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | --- | --- | --- |
 | Servidor → tablet | `snapshot` | Estado completo de todos os módulos, enviado ao conectar |
 | Servidor → tablet | `calendar.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com `{ events, partial }` em `data` (também vai no `snapshot`, chave `calendar`) |
-| Servidor → tablet | `tasks.updated` | Módulo atualizado |
+| Servidor → tablet | `tasks.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com a lista completa de tarefas em `data`: pendentes e concluídas hoje (também vai no `snapshot`, chave `tasks`) |
 | Servidor → tablet | `device.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com a lista completa de dispositivos em `data`; o tablet guarda só a última mensagem de cada tipo |
 | Servidor → tablet | `player.updated` | Música, progresso e estado do Spotify |
 | Servidor → tablet | `pc.metrics`, `pc.status` | Leitura do PC (só com a tela PC aberta) e online/offline |
@@ -87,7 +100,8 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | Servidor → tablet | `notice` | Aviso por cima da tela: `level` (`info`, `success`, `warn`, `error`), `text` (até 140 caracteres) e `durationMs` opcional (2 a 30 s) |
 | Tablet → servidor | `view.changed` | Tela atual; define o que o servidor precisa atualizar e transmitir |
 | Tablet → servidor | `device.command` | `{ deviceId, command, value }`: ligar/desligar, brilho, cor ou temperatura de um dispositivo. A mensagem que aciona uma cena entra com a execução (E11-05) |
-| Tablet → servidor | `task.toggle`, `task.add` | Concluir ou criar tarefa |
+| Tablet → servidor | `task.toggle` | `{ id, done }`: concluir ou reabrir uma tarefa. A resposta é a lista nova, para todos; se falhar, também um `notice` para quem pediu |
+| Tablet → servidor | `task.add` | `{ title, commandId? }`: criar uma tarefa. Um `commandId` (8 a 64 caracteres) por intenção impede a criação em dobro |
 | Tablet → servidor | `player.command` | Play, pausa, próxima, anterior |
 | Agente → servidor | `agent.metrics` | CPU, GPU, RAM, temperaturas, a cada ~1 s |
 | Ambos | `ping` / `pong` | Detecta conexão caída; o cliente reconecta sozinho com espera crescente |
@@ -100,7 +114,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | `cache` | `key`, `payload` (JSON), `fetched_at` | Última resposta de cada integração |
 | `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON: lista) | Catálogo de dispositivos e o que cada um aceita |
 | `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo; criadas uma vez, por migração, sem ações |
-| `settings` | `key`, `value` | Limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos |
+| `settings` | `key`, `value` | Limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos, lista de tarefas |
 | `photos` | `id`, `filename`, `added_at`, `width`, `height`, `content_hash` (único) | Fotos enviadas pela página de upload |
 | `metrics_history` | `ts`, `cpu`, `gpu`, `ram`, `cpu_temp`, `gpu_temp` | Gráficos da tela PC; mantém só as últimas horas |
 | `sessions` | `id`, `device_label`, `created_at`, `last_seen` | Logins ativos (tablet, celular) |

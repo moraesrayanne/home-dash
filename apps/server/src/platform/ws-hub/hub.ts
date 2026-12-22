@@ -1,6 +1,7 @@
 import {
   type AgentMessage,
   type ClientKind,
+  type NoticePayload,
   type ServerMessage,
   type ServerMessageType,
   type TabletMessage,
@@ -35,7 +36,10 @@ export interface HubLogger {
 export interface WsHubOptions {
   /** Full state of every module, sent as `snapshot` when a tablet connects. Injected by the modules. */
   snapshot?: () => Record<string, unknown> | Promise<Record<string, unknown>>;
-  /** Called for each valid message that the hub does not handle itself (commands, agent metrics). */
+  /**
+   * Called for each valid message that the hub does not handle itself (commands, agent metrics).
+   * The next message of the same client waits for the promise: do not return slow work.
+   */
   onMessage?: (client: HubClient, message: TabletMessage | AgentMessage) => void | Promise<void>;
   /** Called after a tablet reports its screen (`view.changed`). Must not throw. */
   onViewChanged?: (client: HubClient, view: View) => void;
@@ -194,6 +198,11 @@ export class WsHub {
       if (this.sendTo(client.id, message)) sent++;
     }
     return sent;
+  }
+
+  /** Sends a notice to one client only: the answer to something it asked for. */
+  notify(client: HubClient, notice: NoticePayload): boolean {
+    return this.sendTo(client.id, { type: 'notice', payload: notice, ts: this.opts.now() });
   }
 
   /** Pings quiet clients and removes the ones that stayed silent too long. */

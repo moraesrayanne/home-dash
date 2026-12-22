@@ -4,7 +4,7 @@ import type { MessagesByType } from './client.js';
 import { latestState } from './latest-state.js';
 
 const update = (payload: unknown, ts: number) => ({
-  type: 'tasks.updated' as const,
+  type: 'player.updated' as const,
   payload,
   ts,
 });
@@ -13,7 +13,7 @@ const snapshot = (payload: Record<string, unknown>, ts: number) => ({
   payload,
   ts,
 });
-const of = (messages: MessagesByType) => latestState(messages, 'tasks.updated', 'tasks');
+const of = (messages: MessagesByType) => latestState(messages, 'player.updated', 'tasks');
 
 describe('latestState', () => {
   it('is undefined before anything arrives', () => {
@@ -27,12 +27,12 @@ describe('latestState', () => {
 
   it('prefers whichever the server sent last', () => {
     const kept = (ts: number) => snapshot({ tasks: 'kept' }, ts);
-    expect(of({ snapshot: kept(1), 'tasks.updated': update('new', 2) })).toBe('new');
-    expect(of({ snapshot: kept(2), 'tasks.updated': update('new', 2) })).toBe('new');
-    expect(of({ snapshot: kept(3), 'tasks.updated': update('old', 2) })).toBe('kept');
+    expect(of({ snapshot: kept(1), 'player.updated': update('new', 2) })).toBe('new');
+    expect(of({ snapshot: kept(2), 'player.updated': update('new', 2) })).toBe('new');
+    expect(of({ snapshot: kept(3), 'player.updated': update('old', 2) })).toBe('kept');
   });
 
   it('keeps the last update when a newer snapshot says nothing about it', () => {
-    expect(of({ snapshot: snapshot({}, 3), 'tasks.updated': update('last', 2) })).toBe('last');
+    expect(of({ snapshot: snapshot({}, 3), 'player.updated': update('last', 2) })).toBe('last');
   });
 });
