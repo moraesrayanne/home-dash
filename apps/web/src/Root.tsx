@@ -10,6 +10,7 @@ import { createAppRouter } from './router.js';
 import { SETTINGS_PATHS } from './settings/index.js';
 import { WeatherProvider } from './weather/index.js';
 import { TasksProvider } from './tasks/index.js';
+import { ThemeSync } from './theme/ThemeSync.js';
 import { useViewReporter, WsProvider, type WsClient } from './ws/index.js';
 
 type Router = ReturnType<typeof createAppRouter>;
@@ -46,6 +47,7 @@ export function Root({ router: given, wsClient }: RootProps) {
     <SessionProvider onLogin={openAfterLogin}>
       <SessionGate>
         <WsProvider client={wsClient}>
+          <ThemeSync />
           <WeatherProvider>
             <ToastProvider>
               <TasksProvider>

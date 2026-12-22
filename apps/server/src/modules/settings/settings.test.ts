@@ -108,6 +108,7 @@ describe('GET /api/settings', () => {
     expect(text).not.toContain('password');
     expect(text).not.toContain('zz.unrelated');
     expect(Object.keys(JSON.parse(text) as object).sort()).toEqual([
+      'appearance',
       'idle',
       'intervals',
       'pc',

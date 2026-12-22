@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { colors, fonts, radius, shadow, text, tokens } from './tokens.ts';
+import { colors, fonts, radius, shadow, text, themes, themeVars, tokens } from './tokens.ts';
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
 
@@ -43,6 +43,19 @@ describe('design tokens', () => {
     for (const [name, value] of Object.entries(group)) {
       expect(declared(`${prefix}-${name}`), `${prefix}-${name}`).toBe(value);
     }
+  });
+
+  it.each(['floresta', 'noite'] as const)('keeps the theme %s in sync with theme.css', (theme) => {
+    const block = new RegExp(`:root\\[data-theme='${theme}'\\] \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    const inCss = [...block.matchAll(/--color-([\w-]+): (.+?);/g)].map((m) => [m[1], m[2]]);
+    expect(Object.fromEntries(inCss)).toEqual(themes[theme]);
+  });
+
+  it('gives a miniature every color that some theme changes', () => {
+    const names = (['azul', 'floresta', 'noite'] as const).map((t) => Object.keys(themeVars(t)));
+    expect(names[1]).toEqual(names[0]);
+    expect(names[2]).toEqual(names[0]);
+    expect(themeVars('azul')['--color-accent']).toBe(colors.accent);
   });
 
   it('keeps every type style in sync with theme.css', () => {
