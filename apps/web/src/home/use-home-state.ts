@@ -5,9 +5,9 @@ import { useNow } from './use-now.js';
 import { getHomeMode, resolveCardState, type CardId, type CardStates } from './home-mode.js';
 
 // Which hub message feeds each card whose content is not built yet: any message makes it `ready`.
-// Clima is not here: its data is of this device and comes from a request (`weather/`).
-const MESSAGE_OF: Record<Exclude<CardId, 'clima'>, DataMessage['type']> = {
-  seuDia: 'calendar.updated',
+// Seu dia is not here: the server already sends the calendar, but the card that draws it comes in
+// E6-04, which adds it. Clima is not here: its data is of this device and comes from a request (`weather/`).
+const MESSAGE_OF: Record<Exclude<CardId, 'clima' | 'seuDia'>, DataMessage['type']> = {
   spotify: 'player.updated',
   casa: 'device.updated',
   tarefas: 'tasks.updated',
@@ -32,7 +32,7 @@ export function useHomeState(): HomeState {
     return resolveCardState(message !== undefined, message?.payload, connection);
   };
   const states: CardStates = {
-    seuDia: of('seuDia'),
+    seuDia: resolveCardState(false, undefined, connection),
     clima: resolveClimaState(weather, connection),
     spotify: of('spotify'),
     casa: of('casa'),
