@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEEP_ALIVE_MS } from './auth/session.js';
+import { UPLOAD_PATH } from './photos/index.js';
 import { Root } from './Root.js';
 import { createAppRouter, createTestHistory } from './router.js';
 import { expectNoA11yViolations } from './test/axe.js';
@@ -73,6 +74,7 @@ const passwordField = () => screen.findByLabelText('Senha');
 const focusedPasswordField = () =>
   waitFor(() => expect(screen.getByLabelText('Senha')).toHaveFocus());
 const tabBar = () => screen.findByRole('navigation', { name: 'Telas do painel' });
+const uploadHeading = () => screen.findByRole('heading', { level: 1, name: 'Enviar fotos' });
 const enter = () => screen.getByRole('button', { name: /^Entr/ });
 
 async function tryPassword(value = PASSWORD) {
@@ -109,6 +111,51 @@ describe('route protection', () => {
     expect(router.state.location.pathname).toBe('/');
     await waitFor(() => expect(FakeSocket.all).toHaveLength(1));
     expect(loginBodies).toEqual([{ password: PASSWORD }]);
+  });
+
+  it('a login asked by the upload page opens it, not the Início', async () => {
+    const { router } = renderAt(UPLOAD_PATH);
+    await tryPassword();
+    expect(await uploadHeading()).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(UPLOAD_PATH);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('a session that ends on the upload page comes back to it after the login', async () => {
+    me = ok;
+    const { router } = renderAt(UPLOAD_PATH);
+    await uploadHeading();
+    await waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+    me = unauthorized;
+    act(() => FakeSocket.all[0]!.drop());
+    expect(await screen.findByText('Sua sessão terminou')).toBeInTheDocument();
+    await tryPassword();
+    expect(await uploadHeading()).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(UPLOAD_PATH);
+  });
+
+  it('a session that ends on a tab goes to the Início after the login', async () => {
+    me = ok;
+    const { router } = renderAt('/agenda');
+    await tabBar();
+    await waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+    me = unauthorized;
+    act(() => FakeSocket.all[0]!.drop());
+    await tryPassword();
+    expect(await screen.findByRole('region', { name: 'Seu dia' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it.each([
+    `/?redirect=${UPLOAD_PATH}`,
+    `/agenda?next=https://example.com#${UPLOAD_PATH}`,
+    `${UPLOAD_PATH}/outra`,
+    `//example.com${UPLOAD_PATH}`,
+  ])('never takes the destination from the address: %s goes to the Início', async (path) => {
+    const { router } = renderAt(path);
+    await tryPassword();
+    expect(await screen.findByRole('region', { name: 'Seu dia' })).toBeInTheDocument();
+    expect(router.state.location.href).toBe('/');
   });
 
   it('goes back to the login when the server ends the session, and stops reconnecting', async () => {
