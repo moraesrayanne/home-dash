@@ -11,15 +11,15 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Greeting and date, on the left of the header (DS_05, AzulInicio). */
+/** Greeting (the h1 of the Início) and date, on the left of the header (DS_05, AzulInicio). */
 export function GreetingBlock({ name }: HomeHeaderProps) {
   const now = useNow();
   const greeting = getGreeting(now);
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-heading-greeting text-text-primary m-0">
+      <h1 className="text-heading-greeting text-text-primary m-0">
         {name ? `${greeting}, ${name}.` : `${greeting}.`}
-      </p>
+      </h1>
       <p className="text-body text-text-secondary m-0">
         {capitalize(formatWeekday(now))}, {formatDate(now, { year: true })}
       </p>
