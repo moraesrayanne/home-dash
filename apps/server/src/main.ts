@@ -1,12 +1,22 @@
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
+import { ConfigError, loadConfig } from './platform/config/index.js';
 import pkg from '../package.json' with { type: 'json' };
 
-const port = Number(process.env['HD_PORT'] ?? 3000);
-const host = process.env['HD_HOST'] ?? '127.0.0.1';
+let config;
+try {
+  config = loadConfig(process.env);
+} catch (err) {
+  if (err instanceof ConfigError) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  throw err;
+}
+
 // Both in dev (src/) and in the bundle (dist/) the web build is at ../../web/dist.
 const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 const app = await buildApp({ version: pkg.version, webDir });
-await app.listen({ port, host });
-console.log(`@hd/server ${pkg.version} listening on http://${host}:${port}`);
+await app.listen({ port: config.port, host: config.host });
+console.log(`@hd/server ${pkg.version} listening on http://${config.host}:${config.port}`);

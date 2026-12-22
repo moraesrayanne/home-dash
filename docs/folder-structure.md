@@ -47,7 +47,7 @@ src/
 └── cli/           create-user, reset-password, create-agent-token, version
 ```
 
-Regras: `core` não faz I/O; módulos se falam por portas, nunca pelos provedores; só a raiz de composição escolhe o provedor real ou o falso (`HD_ENV=sim`).
+Regras: `core` não faz I/O; módulos se falam por portas, nunca pelos provedores; só a raiz de composição escolhe o provedor real ou o falso (`HD_ENV=sim` ou `real`; sem a variável, vale `sim` fora de produção e `real` com `NODE_ENV=production`).
 
 ## `apps/web`
 
