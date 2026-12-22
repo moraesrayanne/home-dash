@@ -5,9 +5,11 @@ import type { CardState } from '../types.js';
 
 export type ClimaData = {
   weather: Weather;
+  /** The city where the device is, when the server knows it. */
+  placeName?: string | undefined;
   /** The server could not refresh this value: the card tells when it is from. */
   stale: boolean;
-  /** Invented by a simulated server: the card says so instead of crediting Open-Meteo. */
+  /** Invented by a simulated server: the card says so instead of crediting the sources. */
   simulated: boolean;
 };
 
@@ -20,8 +22,8 @@ export function resolveClimaState(
   connection: ConnectionStatus,
 ): CardState<ClimaData> {
   if (answer?.data) {
-    const { data: weather, status, simulated } = answer;
-    return { status: 'ready', data: { weather, stale: status !== 'ok', simulated } };
+    const { data: weather, placeName, status, simulated } = answer;
+    return { status: 'ready', data: { weather, placeName, stale: status !== 'ok', simulated } };
   }
   if (location !== 'locating' && location !== 'on') return { status: 'empty' };
   return { status: answer || failed || connection === 'offline' ? 'error' : 'loading' };

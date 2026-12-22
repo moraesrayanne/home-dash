@@ -26,6 +26,7 @@ services:
       HD_TIMEZONE: ${HD_TIMEZONE:-}
       HD_LOG_LEVEL: ${HD_LOG_LEVEL:-}
       HD_SESSION_DAYS: ${HD_SESSION_DAYS:-}
+      HD_NOMINATIM_URL: ${HD_NOMINATIM_URL:-}
       HD_GOOGLE_CLIENT_ID: ${HD_GOOGLE_CLIENT_ID:-}
       HD_GOOGLE_CLIENT_SECRET: ${HD_GOOGLE_CLIENT_SECRET:-}
       # Origin of the return address registered at Google.

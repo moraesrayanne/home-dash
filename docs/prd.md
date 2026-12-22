@@ -128,6 +128,7 @@ O diagrama completo está no . Em resumo, o tablet e o PC falam com o backend no
 | Google Calendar e Tasks | OAuth, API REST | Publicar o app como "In production" para o token não expirar em 7 dias |
 | Aniversários | Calendário dedicado, eventos anuais do tipo `birthday` | A API só permite alterar cor, título e lembretes |
 | Open-Meteo | API pública, sem chave | Cidade a confirmar |
+| Nominatim (OpenStreetMap) | API pública, sem chave | Só o nome da cidade; exige crédito e pouco uso |
 | Spotify | API em Development Mode | Exige Premium na conta dona do app, limite de 5 usuários |
 | Dispositivos Tuya | Controle local (`tuyapi`) pelo Tailscale ou pela nuvem da Tuya | Reparear um aparelho muda a chave local |
 | Ar-condicionado Hisense | ConnectLife, com a integração comunitária connectlife-ha como referência | Sem API local. Em módulo isolado, com plano B por controle IR |

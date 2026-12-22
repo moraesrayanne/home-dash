@@ -184,7 +184,11 @@ Temperatura atual, máxima e mínima, condição e previsão por hora, via Open-
 | [E8-02](https://github.com/moraesrayanne/home-dash/issues/67) | Cartão Clima no Início | web | E8-01, E5-02 |
 | [E8-03](https://github.com/moraesrayanne/home-dash/issues/163) | Localização do aparelho para o clima | web | E8-01 |
 | [E8-04](https://github.com/moraesrayanne/home-dash/issues/169) | Clima pela localização de cada aparelho | server, shared, web | E8-01, E8-02, E8-03 |
+<<<<<<< HEAD
 | [E8-05](https://github.com/moraesrayanne/home-dash/issues/173) | Nome da cidade no cartão Clima | server, shared, web | E8-04 |
+=======
+| [E8-05](https://github.com/moraesrayanne/home-dash/issues/173) | Nome da cidade no cartão Clima | server, shared, web | E8-02, E8-04 |
+>>>>>>> 42e6531 (feat: show the city name on the weather card)
 
 ### [E9](https://github.com/moraesrayanne/home-dash/issues/10) · Aniversários
 

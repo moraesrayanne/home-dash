@@ -34,8 +34,11 @@ import {
   TaskService,
 } from './modules/tasks/index.js';
 import {
+  FakePlaceNameProvider,
   FakeWeatherProvider,
+  NominatimProvider,
   OpenMeteoProvider,
+  PlaceNames,
   weatherModule,
   WeatherService,
 } from './modules/weather/index.js';
@@ -103,6 +106,11 @@ const google = new GoogleConnection({
 
 // Not an integration of the runner: each device asks for the weather of its own place.
 const simulated = config.mode === 'sim';
+const placeNameProvider = simulated
+  ? new FakePlaceNameProvider()
+  : config.nominatimUrl === undefined
+    ? undefined
+    : new NominatimProvider({ url: config.nominatimUrl });
 const weather = new WeatherService({
   provider: simulated
     ? new FakeWeatherProvider()
@@ -110,6 +118,7 @@ const weather = new WeatherService({
         onUnknownCode: (code) => logger.warn({ key: 'weather', code }, 'unknown weather code'),
       }),
   simulated,
+  placeNames: placeNameProvider && new PlaceNames({ provider: placeNameProvider, logger }),
   intervalMs: () => settings.get().intervals.weatherSeconds * 1000,
   logger,
 });

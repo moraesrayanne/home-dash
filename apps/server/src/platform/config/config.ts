@@ -55,6 +55,12 @@ const isPublicOrigin = (value: string): boolean => {
   return secure && url.href === `${url.origin}/`;
 };
 
+/** The public server of OpenStreetMap, under its usage policy. */
+const PUBLIC_NOMINATIM = 'https://nominatim.openstreetmap.org/reverse';
+
+const isHttpsUrl = (value: string): boolean =>
+  URL.canParse(value) && new URL(value).protocol === 'https:';
+
 /** Where `yarn dev` serves the panel. */
 const DEV_PUBLIC_URL = 'http://localhost:5173';
 
@@ -99,6 +105,12 @@ const EnvSchema = z.object({
       error: 'must be an https:// origin without a path (http:// only for localhost)',
     })
     .optional(),
+  HD_NOMINATIM_URL: z
+    .string()
+    .refine((value) => value === 'off' || isHttpsUrl(value), {
+      error: 'must be an https:// address or "off"',
+    })
+    .default(PUBLIC_NOMINATIM),
   HD_GOOGLE_CLIENT_ID: z.string().trim().min(1, { error: 'must not be blank' }).optional(),
   HD_GOOGLE_CLIENT_SECRET: z.string().trim().min(1, { error: 'must not be blank' }).optional(),
 });
@@ -132,6 +144,11 @@ export interface Config {
   agentNetworks: string[];
   /** Absent without the HD_GOOGLE_* variables: the panel then says "not configured". */
   google: GoogleConfig | undefined;
+  /**
+   * `/reverse` address of the Nominatim that names the city of the weather; absent when `off`.
+   * The policy of the public server asks for a way to change it without a new version.
+   */
+  nominatimUrl: string | undefined;
 }
 
 export class ConfigError extends Error {
@@ -207,6 +224,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     trustProxy: e.HD_TRUST_PROXY === 'true',
     agentNetworks,
     google,
+    nominatimUrl: e.HD_NOMINATIM_URL === 'off' ? undefined : e.HD_NOMINATIM_URL,
   };
 }
 

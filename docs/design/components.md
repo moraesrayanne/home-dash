@@ -110,6 +110,8 @@ Em `home/cards/clima/`. Segue o [DS_08](design-system/DS_08_Cartao_Clima.dc.html
 - **Horas:** no fuso do aparelho, porque a previsão é do lugar onde ele está. O relógio e o resto do painel seguem America/Sao_Paulo.
 - **"Agora":** repete a leitura atual; se ela é antiga, mostra a previsão desta hora.
 - **Chance de chuva:** só quando chove (chuva, noite com chuva e tempestade), para a hora em andamento.
+- **Cidade (E8-05):** o nome do município onde o aparelho está, como no design. Enquanto o servidor não o sabe, "Sua localização". Um nome comprido é cortado com reticências; o leitor de tela lê o nome inteiro.
+- **Crédito:** com o nome da cidade, "Open-Meteo.com · OpenStreetMap", cada um com o seu link. Sem ele, "Dados: Open-Meteo.com". O "Dados:" sai do desenho para dar espaço ao nome.
 - **Link do crédito:** com mouse ou teclado abre outra aba. Com toque ou caneta não abre nada, porque no quiosque não haveria como voltar: um aviso na tela mostra o crédito.
 
 ## Cartão Tarefas (E7-03)
