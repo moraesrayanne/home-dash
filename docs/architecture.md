@@ -12,7 +12,7 @@ Tablet, PC e VPS conversam por um único servidor Node na VPS, que guarda todos 
 | Backend | Node + TypeScript + Fastify | Leve, tipado, com bom suporte a WebSocket |
 | Frontend | Vite + React + TypeScript, servido como arquivos estáticos | Já definido pela usuária |
 | Tempo real | Um WebSocket por cliente (tablet e agente do PC); o servidor envia só mudanças | O tablet não faz polling |
-| Banco | SQLite | Uma usuária, uma VPS, nada a administrar |
+| Banco | SQLite, acessado com Drizzle ORM + `better-sqlite3` em modo WAL ([ADR-0002](adr/0002-sqlite-access-library.md)) | Uma usuária, uma VPS, nada a administrar; binários prontos, sem toolchain na imagem |
 | Segredos | Tokens do Google, Spotify, Tuya e ConnectLife só no servidor | Se o tablet for perdido, nada vaza |
 | Integrações | Um módulo por integração, atrás de interfaces (`TaskProvider`, `CalendarProvider`, `DeviceProvider`, `MusicProvider`) | Trocar o Google Tasks é mexer em um módulo |
 | Cache | O servidor guarda a última resposta de cada integração e a entrega na hora | A tela abre instantânea e sobrevive a uma API fora do ar |
