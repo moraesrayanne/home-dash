@@ -28,6 +28,7 @@ describe('loadConfig', () => {
       sessionDays: 30,
       trustProxy: false,
       agentNetworks: ['100.64.0.0/10', 'fd7a:115c:a1e0::/48', '127.0.0.0/8', '::1/128'],
+      nominatimUrl: 'https://nominatim.openstreetmap.org/reverse',
     });
   });
 
@@ -90,6 +91,8 @@ describe('loadConfig', () => {
     ['HD_TRUST_PROXY', 'yes'],
     ['HD_AGENT_NETWORKS', 'not-a-network'],
     ['HD_AGENT_NETWORKS', '100.64.0.0/99'],
+    ['HD_NOMINATIM_URL', 'http://names.example.com/reverse'],
+    ['HD_NOMINATIM_URL', 'no'],
   ])('rejects invalid %s=%s naming the variable', (name, value) => {
     const problems = problemsOf({ ...prod, [name]: value });
     expect(problems.some((p) => p.startsWith(`${name}:`))).toBe(true);
@@ -100,6 +103,12 @@ describe('loadConfig', () => {
       sessionDays: 7,
       trustProxy: true,
     });
+  });
+
+  it('changes the source of the city name, or turns it off', () => {
+    const url = 'https://names.example.com/reverse';
+    expect(loadConfig({ HD_NOMINATIM_URL: url }).nominatimUrl).toBe(url);
+    expect(loadConfig({ HD_NOMINATIM_URL: 'off' }).nominatimUrl).toBeUndefined();
   });
 
   it('limits the agent to Tailscale in production and accepts a custom list', () => {

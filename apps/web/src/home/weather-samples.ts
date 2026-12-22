@@ -194,7 +194,13 @@ export function climaSample(
     stale = false,
     simulated = false,
     ageMs = 0,
-  }: { stale?: boolean; simulated?: boolean; ageMs?: number } = {},
+    placeName = 'Belo Horizonte',
+  }: { stale?: boolean; simulated?: boolean; ageMs?: number; placeName?: string | null } = {},
 ): ClimaData {
-  return { weather: weatherSample(name, now, ageMs), stale, simulated };
+  return {
+    weather: weatherSample(name, now, ageMs),
+    placeName: placeName ?? undefined,
+    stale,
+    simulated,
+  };
 }

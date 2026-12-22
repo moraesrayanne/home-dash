@@ -120,6 +120,10 @@ export function createDeviceWeather() {
     if (!answer.data && last?.data && last.simulated === answer.simulated) {
       answer = { ...answer, status: 'stale', data: last.data, fetchedAt: last.fetchedAt };
     }
+    // Same place: a name that is late, after a restart of the server, does not leave the screen.
+    if (!answer.placeName && last?.placeName && last.simulated === answer.simulated) {
+      answer = { ...answer, placeName: last.placeName };
+    }
     set({ location: 'on', answer, failed: false });
     return Math.max(answer.refreshInMs, RETRY_MS);
   };
