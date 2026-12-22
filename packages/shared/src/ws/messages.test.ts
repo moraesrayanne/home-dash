@@ -17,7 +17,7 @@ describe('ws contract', () => {
   it('accepts every tablet message', () => {
     const ok = [
       { type: 'view.changed', payload: { view: 'pc' } },
-      { type: 'device.command', payload: { deviceId: 'd1', command: 'on' } },
+      { type: 'device.command', payload: { deviceId: 'd1', command: 'power', value: true } },
       { type: 'task.toggle', payload: { id: 't1', done: true } },
       { type: 'task.add', payload: { title: 'Comprar pao' } },
       { type: 'player.command', payload: { action: 'next' } },
@@ -26,6 +26,37 @@ describe('ws contract', () => {
     for (const m of ok) {
       expect(TabletMessageSchema.safeParse({ ...m, ts: 1 }).success, m.type).toBe(true);
     }
+  });
+
+  it('refuses a device.command outside the domain vocabulary', () => {
+    for (const payload of [
+      { deviceId: 'd1', command: 'on' },
+      { deviceId: 'd1', command: 'power' },
+      { deviceId: 'd1', command: 'color', value: 'red' },
+      { command: 'power', value: true },
+    ]) {
+      const message = { type: 'device.command', payload, ts: 1 };
+      expect(TabletMessageSchema.safeParse(message).success, raw(payload)).toBe(false);
+    }
+  });
+
+  it('carries the state of all devices in device.updated', () => {
+    const device = {
+      id: 'd1',
+      provider: 'fake',
+      name: 'Tomada',
+      room: 'Sala',
+      type: 'plug' as const,
+      capabilities: ['power' as const],
+      online: false,
+      state: { on: false },
+    };
+    const accepts = (payload: unknown) =>
+      ServerMessageSchema.safeParse({ type: 'device.updated', payload, ts: 1 }).success;
+    expect(accepts({ status: 'stale', fetchedAt: 1, data: [device], cause: 'timeout' })).toBe(true);
+    expect(accepts({ status: 'error', fetchedAt: null, data: null })).toBe(true);
+    expect(accepts({ status: 'ok', fetchedAt: 1, data: [{ ...device, type: 'tv' }] })).toBe(false);
+    expect(accepts(device)).toBe(false);
   });
 
   it('validates the notice message', () => {

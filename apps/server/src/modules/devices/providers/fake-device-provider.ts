@@ -1,6 +1,7 @@
-import type { Device, DeviceCapability, DeviceCommand } from '@hd/shared';
+import type { Device, DeviceCommand } from '@hd/shared';
 import { AppError } from '../../../app/errors.js';
 import type { DeviceProvider } from '../ports.js';
+import { assertDeviceAccepts } from '../validate-command.js';
 
 const PROVIDER = 'fake';
 
@@ -37,13 +38,6 @@ const seed = (): Device[] => [
   },
 ];
 
-const NEEDS: Record<DeviceCommand['command'], DeviceCapability> = {
-  power: 'power',
-  brightness: 'brightness',
-  color: 'color',
-  temperature: 'temperature',
-};
-
 /** In-memory devices. Commands change the state like a real device would. */
 export class FakeDeviceProvider implements DeviceProvider {
   private devices = seed();
@@ -52,12 +46,10 @@ export class FakeDeviceProvider implements DeviceProvider {
     return Promise.resolve(structuredClone(this.devices));
   }
 
-  sendCommand(deviceId: string, command: DeviceCommand): Promise<Device> {
+  async sendCommand(deviceId: string, command: DeviceCommand): Promise<Device> {
     const device = this.devices.find((d) => d.id === deviceId);
-    if (!device) return Promise.reject(new AppError('NOT_FOUND'));
-    if (!device.capabilities.includes(NEEDS[command.command])) {
-      return Promise.reject(new AppError('BAD_REQUEST'));
-    }
+    if (!device) throw new AppError('NOT_FOUND');
+    assertDeviceAccepts(device, command);
     switch (command.command) {
       case 'power':
         device.state.on = command.value;
@@ -72,6 +64,6 @@ export class FakeDeviceProvider implements DeviceProvider {
         device.state.temperature = command.value;
         break;
     }
-    return Promise.resolve(structuredClone(device));
+    return structuredClone(device);
   }
 }

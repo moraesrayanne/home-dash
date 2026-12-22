@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { DeviceActionSchema, DeviceSchema } from '../domain/device.js';
 import { SettingsSchema } from '../settings/settings.js';
+import { IntegrationStateSchema } from './integration.js';
 
 /**
  * WebSocket contract (docs/architecture.md, "Mensagens do WebSocket").
@@ -45,13 +47,22 @@ export const NoticePayloadSchema = z.object({
 });
 export type NoticePayload = z.infer<typeof NoticePayloadSchema>;
 
+/**
+ * State of the devices integration. Always the whole list, never one device: the tablet keeps
+ * only the last message of each type.
+ */
+export const DevicesStateSchema = IntegrationStateSchema.extend({
+  data: z.array(DeviceSchema).nullable(),
+});
+export type DevicesState = z.infer<typeof DevicesStateSchema>;
+
 /** Server to tablet. */
 export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('snapshot', z.record(z.string(), z.unknown())),
   envelope('calendar.updated', data),
   envelope('tasks.updated', data),
   envelope('weather.updated', data),
-  envelope('device.updated', data),
+  envelope('device.updated', DevicesStateSchema),
   envelope('player.updated', data),
   envelope('pc.metrics', data),
   envelope('pc.status', data),
@@ -64,14 +75,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
 /** Tablet to server. */
 export const TabletMessageSchema = z.discriminatedUnion('type', [
   envelope('view.changed', z.object({ view: ViewSchema })),
-  envelope(
-    'device.command',
-    z.object({
-      deviceId: z.string().min(1),
-      command: z.string().min(1),
-      value: z.unknown().optional(),
-    }),
-  ),
+  envelope('device.command', DeviceActionSchema),
   envelope('task.toggle', z.object({ id: z.string().min(1), done: z.boolean() })),
   envelope('task.add', z.object({ title: z.string().trim().min(1).max(500) })),
   envelope('player.command', z.object({ action: z.enum(['play', 'pause', 'next', 'previous']) })),
