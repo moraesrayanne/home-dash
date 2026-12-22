@@ -17,3 +17,5 @@ export function openAndMigrate(path: string, migrationsFolder: string): DbHandle
   }
   return handle;
 }
+export { createCredentialStore, reencryptCredentials } from './credential-store.js';
+export type { Credential, CredentialStore } from './credential-store.js';

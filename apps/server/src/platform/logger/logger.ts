@@ -21,6 +21,8 @@ export const REDACTED_KEYS = [
   'token',
   'access_token',
   'refresh_token',
+  'accessToken',
+  'refreshToken',
   'secret',
   'password',
   'encryptionKey',
