@@ -49,6 +49,15 @@ const EnvSchema = z.object({
       error: 'must be one of: fatal, error, warn, info, debug, trace, silent',
     })
     .default('info'),
+  HD_SESSION_DAYS: z.coerce
+    .number({ error: 'must be a number' })
+    .int({ error: 'must be an integer' })
+    .min(1, { error: 'must be between 1 and 365' })
+    .max(365, { error: 'must be between 1 and 365' })
+    .default(30),
+  HD_TRUST_PROXY: z
+    .enum(['true', 'false'], { error: 'must be "true" or "false"' })
+    .default('false'),
 });
 
 export type LogLevel = z.infer<typeof EnvSchema>['HD_LOG_LEVEL'];
@@ -64,6 +73,10 @@ export interface Config {
   encryptionKey: Buffer | undefined;
   timezone: string;
   logLevel: LogLevel;
+  /** Days a login lasts without use. Each use renews it. */
+  sessionDays: number;
+  /** True behind the reverse proxy (Caddy): the client IP and protocol come from its headers. */
+  trustProxy: boolean;
 }
 
 export class ConfigError extends Error {
@@ -122,6 +135,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       e.HD_ENCRYPTION_KEY === undefined ? undefined : Buffer.from(e.HD_ENCRYPTION_KEY, 'base64'),
     timezone: e.HD_TIMEZONE,
     logLevel: e.HD_LOG_LEVEL,
+    sessionDays: e.HD_SESSION_DAYS,
+    trustProxy: e.HD_TRUST_PROXY === 'true',
   };
 }
 

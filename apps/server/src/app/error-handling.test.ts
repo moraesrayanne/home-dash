@@ -1,4 +1,4 @@
-import { ApiErrorSchema } from '@hd/shared';
+import { ApiErrorSchema, CSRF_HEADER, CSRF_HEADER_VALUE } from '@hd/shared';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { withTestApp } from '../test/app.js';
@@ -19,10 +19,18 @@ const demoModule: AppModule = (app) => {
 
 const opts = { modules: [demoModule] };
 
+// Every state-changing /api request must carry the CSRF header (app/security.ts).
+const csrf = { [CSRF_HEADER]: CSRF_HEADER_VALUE };
+
 describe('standard error format', () => {
   it('answers an invalid body with VALIDATION_ERROR in pt-BR, without echoing values', () =>
     withTestApp(async (app) => {
-      const res = await app.inject({ method: 'POST', url: '/api/demo', payload: { name: 'x' } });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/demo',
+        headers: csrf,
+        payload: { name: 'x' },
+      });
       expect(res.statusCode).toBe(400);
       const body = ApiErrorSchema.parse(res.json());
       expect(body.error.code).toBe('VALIDATION_ERROR');
@@ -32,7 +40,12 @@ describe('standard error format', () => {
 
   it('answers a missing body field with the path', () =>
     withTestApp(async (app) => {
-      const res = await app.inject({ method: 'POST', url: '/api/demo', payload: {} });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/demo',
+        headers: csrf,
+        payload: {},
+      });
       expect(res.statusCode).toBe(400);
       expect(ApiErrorSchema.parse(res.json()).error.issues).toEqual([
         { path: 'body.name', code: 'invalid_type' },
@@ -44,7 +57,7 @@ describe('standard error format', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/demo',
-        headers: { 'content-type': 'application/json' },
+        headers: { ...csrf, 'content-type': 'application/json' },
         payload: '{oops',
       });
       expect(res.statusCode).toBe(400);

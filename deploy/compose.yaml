@@ -18,6 +18,9 @@ services:
       HD_ENCRYPTION_KEY: ${HD_ENCRYPTION_KEY:?set HD_ENCRYPTION_KEY in deploy/.env}
       HD_TIMEZONE: ${HD_TIMEZONE:-}
       HD_LOG_LEVEL: ${HD_LOG_LEVEL:-}
+      HD_SESSION_DAYS: ${HD_SESSION_DAYS:-}
+      # The server is reachable only through Caddy, so its forwarded headers can be trusted.
+      HD_TRUST_PROXY: 'true'
     volumes:
       - data:/data
     read_only: true
