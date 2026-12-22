@@ -1,0 +1,66 @@
+# Dependabot: keeps dependencies up to date (docs/backlog.md, E0-09).
+# All PRs target develop (ADR-0001) and use Conventional Commit titles.
+# One maintainer: weekly runs, grouped PRs and a small cap on open PRs.
+version: 2
+
+updates:
+  # npm workspaces (apps/* and packages/*), resolved by the root Yarn 4 lockfile.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
+      prefix-development: 'chore(deps-dev)'
+    labels:
+      - 'layer:infra'
+    groups:
+      # Minor and patch updates arrive together; majors stay in their own PR.
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Actions are pinned by SHA in .github/workflows; Dependabot updates the SHA and the version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: 'ci(deps)'
+    labels:
+      - 'layer:infra'
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # Base image of the server (ARG NODE_IMAGE in apps/server/Dockerfile).
+  - package-ecosystem: docker
+    directory: /apps/server
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: 'build(deps)'
+    labels:
+      - 'layer:infra'
+    ignore:
+      # A new Node major also changes .nvmrc and engines; that is a manual decision.
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
