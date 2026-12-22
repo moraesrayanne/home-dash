@@ -1,0 +1,117 @@
+import { z } from 'zod';
+
+/**
+ * WebSocket contract (docs/architecture.md, "Mensagens do WebSocket").
+ * Every message is JSON `{ type, payload, ts }`. The payloads of module data
+ * (calendar, tasks, ...) are opaque here: each module epic narrows its own.
+ */
+
+/** Largest accepted message, in bytes. Anything bigger is refused. */
+export const MAX_MESSAGE_BYTES = 64 * 1024;
+
+export const CLIENT_KINDS = ['tablet', 'agent'] as const;
+export type ClientKind = (typeof CLIENT_KINDS)[number];
+
+/** Screens of the tablet tab bar (RF-02). */
+export const VIEWS = ['home', 'agenda', 'house', 'pc', 'photos'] as const;
+export const ViewSchema = z.enum(VIEWS);
+export type View = z.infer<typeof ViewSchema>;
+
+const envelope = <T extends string, P extends z.ZodType>(type: T, payload: P) =>
+  z.object({ type: z.literal(type), payload, ts: z.number().int().nonnegative() });
+
+const empty = z.object({}).strict();
+const data = z.unknown();
+
+const ping = envelope('ping', empty);
+const pong = envelope('pong', empty);
+
+/** Server to tablet. */
+export const ServerMessageSchema = z.discriminatedUnion('type', [
+  envelope('snapshot', z.record(z.string(), z.unknown())),
+  envelope('calendar.updated', data),
+  envelope('tasks.updated', data),
+  envelope('weather.updated', data),
+  envelope('device.updated', data),
+  envelope('player.updated', data),
+  envelope('pc.metrics', data),
+  envelope('pc.status', data),
+  ping,
+  pong,
+]);
+
+/** Tablet to server. */
+export const TabletMessageSchema = z.discriminatedUnion('type', [
+  envelope('view.changed', z.object({ view: ViewSchema })),
+  envelope(
+    'device.command',
+    z.object({
+      deviceId: z.string().min(1),
+      command: z.string().min(1),
+      value: z.unknown().optional(),
+    }),
+  ),
+  envelope('task.toggle', z.object({ id: z.string().min(1), done: z.boolean() })),
+  envelope('task.add', z.object({ title: z.string().trim().min(1).max(500) })),
+  envelope('player.command', z.object({ action: z.enum(['play', 'pause', 'next', 'previous']) })),
+  ping,
+  pong,
+]);
+
+/** Agent (PC) to server. */
+export const AgentMessageSchema = z.discriminatedUnion('type', [
+  envelope('agent.metrics', data),
+  ping,
+  pong,
+]);
+
+export type ServerMessage = z.infer<typeof ServerMessageSchema>;
+export type TabletMessage = z.infer<typeof TabletMessageSchema>;
+export type AgentMessage = z.infer<typeof AgentMessageSchema>;
+export type ServerMessageType = ServerMessage['type'];
+
+/** What the server accepts from a client, by kind. */
+export const inboundSchemaFor = (kind: ClientKind) =>
+  kind === 'tablet' ? TabletMessageSchema : AgentMessageSchema;
+
+/** Close codes (4000-4999 are free for applications). */
+export const WS_CLOSE = {
+  invalidMessage: 4400,
+  messageTooLarge: 4413,
+  pingTimeout: 4408,
+} as const;
+
+/** Builds a server message with the current time. */
+export const createMessage = <T extends ServerMessageType>(
+  type: T,
+  payload: Extract<ServerMessage, { type: T }>['payload'],
+  ts: number = Date.now(),
+): Extract<ServerMessage, { type: T }> =>
+  ({ type, payload, ts }) as Extract<ServerMessage, { type: T }>;
+
+export type ParseResult<S extends z.ZodType> =
+  | { ok: true; message: z.infer<S> }
+  | { ok: false; reason: 'too_large' | 'not_json' | 'invalid'; type?: string };
+
+/** Parses a raw frame: size limit, JSON, then the schema. Never throws. */
+export function parseMessage<S extends z.ZodType>(schema: S, raw: string): ParseResult<S> {
+  if (new TextEncoder().encode(raw).length > MAX_MESSAGE_BYTES)
+    return { ok: false, reason: 'too_large' };
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, reason: 'not_json' };
+  }
+  const result = schema.safeParse(json);
+  if (result.success) return { ok: true, message: result.data };
+  const type =
+    typeof json === 'object' &&
+    json !== null &&
+    typeof (json as { type?: unknown }).type === 'string'
+      ? (json as { type: string }).type.slice(0, 40)
+      : undefined;
+  return type === undefined
+    ? { ok: false, reason: 'invalid' }
+    : { ok: false, reason: 'invalid', type };
+}

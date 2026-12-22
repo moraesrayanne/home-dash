@@ -7,6 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { healthModule } from '../modules/health/routes.js';
+import { WsHub, wsModule } from '../platform/ws-hub/index.js';
 import { installErrorHandling } from './error-handler.js';
 import type { AppModule } from './types.js';
 
@@ -18,6 +19,8 @@ export interface AppOptions {
   logger?: FastifyBaseLogger;
   /** Extra modules to mount besides the built-in ones (health). */
   modules?: AppModule[];
+  /** Realtime hub behind `/ws`. Modules publish through it; created empty when omitted. */
+  hub?: WsHub;
 }
 
 /**
@@ -29,6 +32,7 @@ export async function buildApp({
   webDir,
   logger,
   modules = [],
+  hub,
 }: AppOptions): Promise<FastifyInstance> {
   const app = (
     logger ? Fastify({ loggerInstance: logger }) : Fastify({ logger: false })
@@ -38,7 +42,9 @@ export async function buildApp({
   app.setSerializerCompiler(serializerCompiler);
   installErrorHandling(app);
 
-  for (const mount of [healthModule({ version }), ...modules]) {
+  const wsHub = hub ?? new WsHub({ logger: app.log });
+
+  for (const mount of [healthModule({ version }), wsModule(wsHub), ...modules]) {
     await mount(app);
   }
 
