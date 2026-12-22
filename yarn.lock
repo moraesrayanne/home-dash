@@ -1213,6 +1213,7 @@ __metadata:
     "@types/node": "npm:^26.6.12"
     "@vitest/coverage-v8": "npm:^5.1.2"
     esbuild: "npm:^0.28.2"
+    systeminformation: "npm:^6.2.0"
     tsx: "npm:^4.23.16"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -6550,6 +6551,16 @@ __metadata:
   version: 1.0.0
   resolution: "supports-preserve-symlinks-flag@npm:1.0.0"
   checksum: 10c0/6c4032340701a9950865f7ae8ef38578d8d7053f5e10518076e6554a9381fa91bd9c6850193695c141f32b21f979c985db07265a758867bac95de05f7d8aeb39
+  languageName: node
+  linkType: hard
+
+"systeminformation@npm:^6.2.0":
+  version: 6.2.0
+  resolution: "systeminformation@npm:6.2.0"
+  bin:
+    systeminformation: dist/cli.js
+  checksum: 10c0/c6bd690c4d111b232a1850e5a872cef3d84dc9b4e64396f8653cc0b6a0a46d2791bb6104cca2f137f0f8b99237f8406e5ec31be71f3c130d82e7d45556128cc2
+  conditions: (os=darwin | os=linux | os=win32 | os=freebsd | os=openbsd | os=netbsd | os=sunos | os=android)
   languageName: node
   linkType: hard
 

@@ -64,8 +64,9 @@ src/
 
 ```
 src/
-├── collectors/    cpu-memory (systeminformation), gpu (nvidia-smi), cpu-temp (a decidir no spike E14-02)
+├── collectors/    cpu-memory (systeminformation e node:os), gpu (nvidia-smi), cpu-temp (a decidir no spike E14-02)
 ├── connection/    WebSocket de saída com token e reconexão
+├── sampler.ts     uma leitura por segundo, no formato de `agent.metrics`
 └── main.ts
 ```
 

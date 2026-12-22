@@ -34,3 +34,4 @@ export {
   type Weather,
   type WeatherCondition,
 } from './weather.js';
+export { PcGpuMetricsSchema, PcMetricsSchema, type PcGpuMetrics, type PcMetrics } from './pc.js';
