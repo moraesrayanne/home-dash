@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp, installGracefulShutdown } from './app/index.js';
 import {
@@ -11,6 +12,7 @@ import {
   SqliteAgentTokenStore,
   SqliteSessionStore,
 } from './modules/auth/index.js';
+import { PhotoService, photosModule, PhotoStore } from './modules/photos/index.js';
 import { SettingsService, settingsModule } from './modules/settings/index.js';
 import { createCacheStore } from './platform/cache/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
@@ -83,6 +85,9 @@ const wsAuth = createWsGuards({
   agentNetworks: config.agentNetworks,
 });
 
+// Finishes or undoes what a crash interrupted, before any request arrives.
+const photos = new PhotoService(new PhotoStore(database.db, join(config.dataDir, 'photos')));
+
 const app = await buildApp({
   version: pkg.version,
   webDir,
@@ -90,7 +95,11 @@ const app = await buildApp({
   hub,
   wsAuth,
   trustProxy: config.trustProxy,
-  modules: [auth.module, settingsModule(settings, auth.requireSession)],
+  modules: [
+    auth.module,
+    settingsModule(settings, auth.requireSession),
+    photosModule(photos, auth.requireSession),
+  ],
 });
 app.addHook('onClose', async () => {
   // Stop the polling first so nothing writes to the database while it closes.

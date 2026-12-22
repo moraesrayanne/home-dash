@@ -62,6 +62,8 @@ export const photos = sqliteTable('photos', {
   addedAt: integer('added_at').notNull(),
   width: integer('width'),
   height: integer('height'),
+  /** SHA-256 of the file as it was sent, so the same photo is not kept twice. */
+  contentHash: text('content_hash').unique(),
 });
 
 /** PC metrics for the charts. Only the last hours are kept (pruned by the metrics module). */

@@ -32,6 +32,27 @@ describe('apiRequest', () => {
     expect(await seen[1]!.json()).toEqual({ a: 1 });
   });
 
+  it('sends a FormData as multipart, and gives up after the given time', async () => {
+    let type: string | null = null;
+    let field: FormDataEntryValue | null = null;
+    server.use(
+      http.post('/api/file', async ({ request }) => {
+        type = request.headers.get('content-type');
+        field = (await request.formData()).get('a');
+        return HttpResponse.json({ name: 'ok' });
+      }),
+      http.post('/api/slow', () => new Promise<never>(() => undefined)),
+    );
+    const body = new FormData();
+    body.append('a', '1');
+    await apiRequest('/api/file', Name, { method: 'POST', body });
+    expect(type).toMatch(/^multipart\/form-data; boundary=/);
+    expect(field).toBe('1');
+    await expect(
+      apiRequest('/api/slow', Name, { method: 'POST', body, timeoutMs: 20 }),
+    ).rejects.toBeInstanceOf(UnreachableError);
+  });
+
   it('accepts an empty answer when there is no contract, and refuses one that breaks it', async () => {
     server.use(
       http.post('/api/empty', () => new HttpResponse(null, { status: 204 })),

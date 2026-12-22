@@ -45,7 +45,7 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 | Tuya (lâmpadas, tomadas) | Chaves do projeto Tuya Cloud | Consulta a cada ~10 s com a tela Casa aberta; comando enviado na hora | Estado de cada dispositivo |
 | Ar-condicionado (ConnectLife) | Conta ConnectLife | Igual à Tuya, após o teste do aparelho | Estado do aparelho |
 | Agente do PC | Token no cabeçalho, só pelo Tailscale | Envio de ~1 s | Última leitura; PC offline após ~5 s sem mensagens |
-| Fotos | Pasta no servidor | Lista lida ao abrir a tela Fotos | Miniaturas em 1920 px |
+| Fotos | Pasta no servidor | Lista lida ao abrir a tela Fotos | Foto em até 1920 px e miniatura em até 480 px |
 
 ## Mensagens do WebSocket
 
@@ -76,7 +76,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON: lista) | Catálogo de dispositivos e o que cada um aceita |
 | `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo; criadas uma vez, por migração, sem ações |
 | `settings` | `key`, `value` | Cidade, limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos |
-| `photos` | `id`, `filename`, `added_at`, `width`, `height` | Fotos enviadas pela página de upload |
+| `photos` | `id`, `filename`, `added_at`, `width`, `height`, `content_hash` (único) | Fotos enviadas pela página de upload |
 | `metrics_history` | `ts`, `cpu`, `gpu`, `ram`, `cpu_temp`, `gpu_temp` | Gráficos da tela PC; mantém só as últimas horas |
 | `sessions` | `id`, `device_label`, `created_at`, `last_seen` | Logins ativos (tablet, celular) |
 
@@ -92,6 +92,12 @@ Tarefas e eventos não têm tabela própria: o Google é a fonte e o servidor s�
 - Queda de conexão no web (E2-06, `apps/web/src/connection`): os últimos dados ficam na tela. Até 3 s nada aparece; depois o cabeçalho diz "Reconectando ao servidor" e, com 15 s, "Sem conexão, mostrando os últimos dados". Uma queda de 10 min ou mais termina com a página recarregada, para pegar uma versão nova ou destravar o cliente, mas só depois que `GET /api/auth/me` responde: com o servidor fora do ar, recarregar trocaria os dados por uma página de erro. Se o HTTP responde e só o `/ws` falha, a recarga acontece uma única vez até a conexão voltar.
 - Rotas protegidas usam `{ preHandler: auth.requireSession }` (`modules/auth`).
 - WebSocket (E3-03): `/ws` (tablet e web) exige o cookie de sessão e, se o navegador enviar `Origin`, ela precisa ser o próprio site; `/ws/agent` (PC) exige `Authorization: Bearer <token>` e que o IP de origem esteja nas redes permitidas (`HD_AGENT_NETWORKS`; padrão: as faixas do Tailscale, `100.64.0.0/10` e `fd7a:115c:a1e0::/48`). A recusa acontece antes do upgrade, com HTTP 401 (sem credencial) ou 403 (origem ou rede). O tipo de cliente é fixado pelo endpoint (o `?kind=` provisório foi removido). O token do agente tem 256 bits aleatórios, o banco guarda só o hash SHA-256 (tabela `agent_tokens`, uma linha) e a comparação é em tempo constante. Gerar ou trocar: `node apps/server/dist/cli/main.js create-agent-token` (o token novo aparece uma vez; o antigo deixa de valer). Ver [`docs/runbook/agent-token.md`](runbook/agent-token.md).
+- Envio de fotos (E15-01): a página `/fotos/enviar` (para o celular, sem cabeçalho nem abas, atrás do mesmo login) manda **uma foto por requisição** para `POST /api/photos`, em multipart.
+  - **O que entra:** JPEG, PNG e WebP, reconhecidos pelos primeiros bytes; o nome e o tipo declarados são ignorados. Limites: 25 MB por foto; 52 megapixels para JPEG comum e 24 para os formatos que precisam ser abertos inteiros (JPEG progressivo, PNG, WebP); 2 envios ao mesmo tempo e 120 a cada 10 min. A página aceita 30 fotos por escolha.
+  - **O que fica:** `HD_DATA_DIR/photos/<id>.jpg` (até 1920 px) e `photos/thumbs/<id>.jpg` (até 480 px), sempre JPEGs novos, já na orientação certa e sem EXIF, GPS, XMP nem ICC. O original não é guardado. Uma foto é processada por vez.
+  - **Repetida:** o SHA-256 do arquivo enviado fica em `content_hash`; o mesmo arquivo devolve a foto que já existe.
+  - **Gravação:** os arquivos são escritos em `photos/.incoming/<id>/`, movidos e só então a linha é inserida. Um erro desfaz tudo; uma queda no meio é desfeita na próxima subida. Arquivos sem linha que não vieram de um envio interrompido nunca são apagados (podem ser de um backup).
+  - **HEIC do iPhone:** o `sharp` pré-compilado não abre HEIC (HEVC). A conversão para JPEG acontece no próprio celular: a página não oferece HEIC no seletor, e então o iPhone entrega um JPEG; se um HEIC chegar mesmo assim, o Safari o converte na página. Um navegador que não abre HEIC recebe uma recusa explicada. Alternativas descartadas: decodificador em WebAssembly no servidor (uma dependência a mais e a imagem inteira na memória do container) e `libvips` compilado com HEVC (exige compilador na imagem).
 - Três containers: `server` (que também serve o frontend), `caddy` (HTTPS) e um volume para SQLite e fotos. Backup diário do volume.
 - Publicar o app OAuth do Google "Em produção", para o refresh token não expirar em 7 dias.
 
