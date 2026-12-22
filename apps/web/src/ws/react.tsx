@@ -14,7 +14,7 @@ import { toWireView } from './view-map.js';
 
 const WsContext = createContext<WsClient | null>(null);
 
-type WsProviderProps = { children: ReactNode; client?: WsClient };
+type WsProviderProps = { children: ReactNode; client?: WsClient | undefined };
 
 /** Owns the WebSocket connection for the whole app: opens on mount, closes on unmount. */
 export function WsProvider({ children, client: given }: WsProviderProps) {
@@ -71,4 +71,21 @@ export function useViewReporter(): ViewReporter {
 export function useNoticeStream(onNotice: (notice: NoticePayload) => void): void {
   const client = useContext(WsContext);
   useEffect(() => client?.onNotice(onNotice), [client, onNotice]);
+}
+
+/**
+ * Calls `onFailure` each time the socket drops or an attempt to connect fails. The browser does
+ * not say why (a 401 on the handshake looks like a lost network), so the caller finds out.
+ */
+export function useConnectionFailure(onFailure: () => void): void {
+  const client = useClient();
+  useEffect(
+    () =>
+      client.subscribe(() => {
+        const { status } = client.getState();
+        // While disconnected the client only notifies when an attempt fails.
+        if (status === 'reconnecting' || status === 'offline') onFailure();
+      }),
+    [client, onFailure],
+  );
 }
