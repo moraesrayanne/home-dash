@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEEP_ALIVE_MS } from './auth/session.js';
+import { ENABLED_KEY } from './location/reporter.js';
 import { UPLOAD_PATH } from './photos/index.js';
 import { Root } from './Root.js';
 import { createAppRouter, createTestHistory } from './router.js';
@@ -101,6 +102,27 @@ describe('route protection', () => {
     expect(router.state.location.pathname).toBe('/agenda');
     expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
     expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it('a device with the location on is only asked for it after the login', async () => {
+    const getCurrentPosition = vi.fn();
+    vi.stubGlobal('isSecureContext', true);
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+    localStorage.setItem(ENABLED_KEY, '1');
+    try {
+      renderAt('/');
+      await passwordField();
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+      await tryPassword();
+      await waitFor(() => expect(getCurrentPosition).toHaveBeenCalledTimes(1));
+    } finally {
+      localStorage.clear();
+      Reflect.deleteProperty(navigator, 'geolocation');
+      vi.unstubAllGlobals();
+    }
   });
 
   it('a correct login goes to the Início and connects the WebSocket', async () => {

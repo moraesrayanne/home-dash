@@ -49,7 +49,8 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 
 Clima (Open-Meteo):
 
-- **Localização:** vem de `settings.weather` e não tem valor padrão. Sem ela, o servidor não consulta a API e publica `status: error` com `cause: not_configured`. Ela virá da localização do aparelho, numa tarefa própria.
+- **Localização:** vem de `settings.weather` e não tem valor padrão. Sem ela, o servidor não consulta a API e publica `status: error` com `cause: not_configured`. Ela vem do aparelho em que a mantenedora ligou essa opção (o tablet), inclusive em viagem; os outros nunca pedem permissão nem enviam nada.
+- **Envio pelo aparelho:** o web confere a posição ao abrir, ao voltar a internet ou a visibilidade e a cada hora, arredonda para duas casas e só grava se ela mudou 5 km ou mais, limpando o nome da cidade. No navegador fica guardada só a escolha de ligar, nunca a posição.
 - **Mudança de localização:** o valor anterior é descartado na hora, também do cache (`cause: source_changed`), para a tela nunca mostrar o clima de outra cidade.
 - **Privacidade:** a requisição leva só as coordenadas, arredondadas para duas casas (cerca de 1 km), e elas não vão para o log.
 - **Condição e variação:** o servidor publica a condição do céu. Calor, noite e noite com chuva são derivados da temperatura e do sol por `weatherLook`, em `shared`.

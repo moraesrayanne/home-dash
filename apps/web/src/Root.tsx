@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { App } from './App.js';
 import { SessionGate, SessionProvider, useSession } from './auth/index.js';
 import { useOutageRecovery } from './connection/index.js';
+import { LocationProvider } from './location/index.js';
 import { ToastProvider } from './notices/index.js';
 import { UPLOAD_PATH } from './photos/index.js';
 import { createAppRouter } from './router.js';
@@ -33,9 +34,11 @@ export function Root({ router: given, wsClient }: RootProps) {
     <SessionProvider onLogin={openAfterLogin}>
       <SessionGate>
         <WsProvider client={wsClient}>
-          <ToastProvider>
-            <ConnectedApp router={router} />
-          </ToastProvider>
+          <LocationProvider>
+            <ToastProvider>
+              <ConnectedApp router={router} />
+            </ToastProvider>
+          </LocationProvider>
         </WsProvider>
       </SessionGate>
     </SessionProvider>
