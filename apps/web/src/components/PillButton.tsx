@@ -9,6 +9,9 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   icon?: IconName;
   // Sending: shows the spinner in place of the icon and blocks new clicks.
   loading?: boolean;
+  // Said after the text while loading. Always read by assistive technology, and visible when
+  // motion is reduced: a still spinner alone does not tell that something is happening.
+  loadingLabel?: string;
   children: ReactNode;
 };
 
@@ -17,6 +20,7 @@ export function PillButton({
   variant = 'secondary',
   icon,
   loading = false,
+  loadingLabel = 'carregando',
   type = 'button',
   disabled,
   className,
@@ -33,15 +37,22 @@ export function PillButton({
         TOUCH_TARGET,
         FOCUS_RING,
         CONTROL_STATES,
+        // Loading is information, not an unavailable action: it stays readable.
+        loading && 'disabled:opacity-100!',
         variant === 'primary'
-          ? 'bg-accent-fill-primary text-text-primary border-transparent shadow-ring-inset hover:bg-accent-blue/55'
+          ? 'bg-accent-fill-primary text-text-primary border-transparent shadow-ring-inset hover:bg-accent-blue/50'
           : 'bg-white-a06 border-white-a16 text-text-primary hover:bg-white-a12',
         className,
       )}
       {...rest}
     >
       {loading ? <Spinner size={16} /> : icon ? <Icon name={icon} size={16} /> : null}
-      {children}
+      {children} {/* The space separates the two parts in the accessible name. */}
+      {loading ? (
+        <span className="sr-only motion-reduce:not-sr-only motion-reduce:whitespace-nowrap">
+          ({loadingLabel})
+        </span>
+      ) : null}
     </button>
   );
 }

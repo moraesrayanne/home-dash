@@ -90,7 +90,7 @@ describe('PillButton', () => {
         Reconectar
       </PillButton>,
     );
-    const button = screen.getByRole('button', { name: 'Reconectar' });
+    const button = screen.getByRole('button', { name: 'Reconectar (carregando)' });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('aria-busy', 'true');
     fireEvent.click(button);
@@ -173,6 +173,7 @@ describe('Toggle', () => {
     render(<Toggle label="Luz" checked={false} pending onCheckedChange={onCheckedChange} />);
     const toggle = screen.getByRole('switch');
     expect(toggle).toHaveAttribute('aria-busy', 'true');
+    expect(toggle).toHaveAccessibleDescription('Enviando');
     fireEvent.click(toggle);
     expect(onCheckedChange).not.toHaveBeenCalled();
   });
