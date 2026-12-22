@@ -66,6 +66,13 @@ describe('Início screen', () => {
     );
   });
 
+  it('has a single h1, the greeting, above the card headings', () => {
+    renderHome({ status: 'online', messages: {} });
+    const headings = screen.getAllByRole('heading');
+    expect(headings[0]).toHaveTextContent('Bom dia.');
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([headings[0]]);
+  });
+
   it('loading (InicioFull_Loading): every card is a skeleton while there is no data', async () => {
     const { container } = renderHome({ status: 'connecting', messages: {} });
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
