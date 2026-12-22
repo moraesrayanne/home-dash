@@ -17,7 +17,7 @@ type CardShellProps = {
   // Small text at the right of the title ("3 eventos", "1 / 4"). Hidden while loading.
   counter?: string | undefined;
   status: CardStatus;
-  // Placeholder drawn while loading (decorative; the card announces "Carregando").
+  // Placeholder drawn while loading (decorative; the header says "Carregando").
   skeleton: ReactNode;
   empty: CardCopy & { icon?: IconName | undefined; action?: ReactNode };
   error: CardCopy;
@@ -55,6 +55,7 @@ export function CardShell({
       as="section"
       aria-labelledby={headingId}
       busy={loading}
+      busyLabel={null}
       padding="none"
       data-status={status}
       className={cx('min-h-0 gap-14', padding === 'card' ? 'p-22' : 'px-22 py-20', className)}
@@ -67,7 +68,15 @@ export function CardShell({
         >
           {title}
         </h2>
-        {!loading && counter ? (
+        {loading ? (
+          // In the place of the counter: visible with reduced motion, when the skeletons are still.
+          <span
+            role="status"
+            className="text-caption-state text-text-secondary sr-only shrink-0 motion-reduce:not-sr-only"
+          >
+            Carregando
+          </span>
+        ) : counter ? (
           <span className="text-caption-state text-text-secondary shrink-0 tabular-nums">
             {counter}
           </span>

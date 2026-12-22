@@ -7,8 +7,8 @@ type EmptyStateProps = {
   description?: string;
   // A button (PillButton) when there is something to do.
   action?: ReactNode;
-  // Heading level of the title inside its card.
-  headingAs?: 'h2' | 'h3' | 'h4' | 'p';
+  // Heading level of the title inside its card; h1 only when it is the whole screen.
+  headingAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'p';
 };
 
 // Empty state of a card (DS_07): 72 px circle with an icon, title, short explanation. Always

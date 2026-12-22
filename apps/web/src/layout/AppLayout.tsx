@@ -1,16 +1,19 @@
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { cx } from '../components/cx.js';
 import { useConnectionNotice } from '../connection/index.js';
+import { usePageTitle } from '../page-title.js';
 import { Header } from './Header.js';
 import { TabBar } from './TabBar.js';
 import { useReportView } from './view-reporter.js';
-import { viewFromPath } from './views.js';
+import { VIEW_LABELS, viewFromPath } from './views.js';
 
 // Fixed frame of every screen: header, content and tab bar (DS_05).
 // The page never scrolls; only cards scroll inside themselves.
 export function AppLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  useReportView(viewFromPath(pathname));
+  const view = viewFromPath(pathname);
+  useReportView(view);
+  usePageTitle(VIEW_LABELS[view]);
   // The last data stays on screen without a connection, but faded: it may be old.
   const { stale } = useConnectionNotice();
 
