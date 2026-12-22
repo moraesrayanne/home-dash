@@ -20,18 +20,23 @@ export function ClimaCard({ status, data, mode, onRetry, className }: CardProps<
       empty={{ icon: 'inbox', title: 'Sem previsão', description: 'Ainda não há dados do clima.' }}
       error={{ title: 'Clima indisponível', description: 'Sem conexão com o serviço de previsão.' }}
       skeleton={
-        <>
-          <div className="flex items-center justify-between">
-            <Skeleton width={110} height={56} radius={12} />
-            <Skeleton width={60} height={60} radius={30} />
+        <div className="flex min-h-0 flex-1 flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div className="flex flex-col gap-10">
+              <Skeleton width={110} height={56} radius={12} />
+              <Skeleton width={90} height={14} />
+            </div>
+            <div className="flex flex-col items-end gap-10">
+              <Skeleton width={60} height={60} radius={30} />
+              <Skeleton width={120} height={12} />
+            </div>
           </div>
-          <Skeleton width={120} height={12} />
-          <div className="grid grid-cols-6 gap-8">
+          <div className="border-white-a12 grid grid-cols-6 gap-10 border-t pt-14">
             {[0, 1, 2, 3, 4, 5].map((hour) => (
-              <Skeleton key={hour} width="100%" height={46} radius={10} />
+              <Skeleton key={hour} height={46} radius={10} />
             ))}
           </div>
-        </>
+        </div>
       }
     >
       <ClimaContent data={data} mode={mode} />
