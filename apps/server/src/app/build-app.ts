@@ -46,7 +46,8 @@ export async function buildApp({
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  installErrorHandling(app);
+  const serveWeb = webDir !== undefined && existsSync(webDir);
+  installErrorHandling(app, { spaFallback: serveWeb });
   installSecurity(app);
 
   const wsHub = hub ?? new WsHub({ logger: app.log });
@@ -55,8 +56,17 @@ export async function buildApp({
     await mount(app);
   }
 
-  if (webDir !== undefined && existsSync(webDir)) {
-    await app.register(fastifyStatic, { root: webDir });
+  if (serveWeb) {
+    await app.register(fastifyStatic, {
+      root: webDir,
+      // Vite emits content-hashed files under /assets: safe to cache for a year.
+      // Everything else (index.html, icons) must be revalidated so a reload picks up new builds.
+      cacheControl: false,
+      setHeaders: (res, filePath) => {
+        const hashed = /[\\/]assets[\\/]/.test(filePath);
+        res.header('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    });
   }
 
   return app;
