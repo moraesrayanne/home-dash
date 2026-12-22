@@ -5,15 +5,23 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  redirect,
   useRouterState,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { ConnectionsScreen, parseConnectionsSearch } from './accounts/index.js';
+import { ConnectionsSection, parseConnectionsSearch } from './accounts/index.js';
 import { AppLayout } from './layout/AppLayout.js';
 import { VIEW_LABELS, VIEW_PATHS } from './layout/views.js';
 import { UPLOAD_PATH, UploadScreen } from './photos/index.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { PlaceholderScreen } from './screens/PlaceholderScreen.js';
+import {
+  AboutSection,
+  AppearanceSection,
+  SETTINGS_PATH,
+  SETTINGS_PATHS,
+  SettingsScreen,
+} from './settings/index.js';
 
 // The photo upload is a page for the phone: same login, but without the header and the tabs.
 function RootLayout() {
@@ -22,6 +30,33 @@ function RootLayout() {
 }
 
 const rootRoute = createRootRoute({ component: RootLayout });
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: SETTINGS_PATH,
+  component: SettingsScreen,
+});
+const settingsTree = settingsRoute.addChildren([
+  createRoute({
+    getParentRoute: () => settingsRoute,
+    path: '/',
+    beforeLoad: () => {
+      throw redirect({ to: SETTINGS_PATHS.aparencia, replace: true });
+    },
+  }),
+  createRoute({
+    getParentRoute: () => settingsRoute,
+    path: 'aparencia',
+    component: AppearanceSection,
+  }),
+  createRoute({
+    getParentRoute: () => settingsRoute,
+    path: 'conexoes',
+    component: ConnectionsSection,
+    validateSearch: parseConnectionsSearch,
+  }),
+  createRoute({ getParentRoute: () => settingsRoute, path: 'sobre', component: AboutSection }),
+]);
 
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: VIEW_PATHS.inicio, component: HomeScreen }),
@@ -46,12 +81,16 @@ const routeTree = rootRoute.addChildren([
     component: () => <PlaceholderScreen title={VIEW_LABELS.fotos} />,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: UPLOAD_PATH, component: UploadScreen }),
-  // No tab leads here: it is opened by its address or by the notice in the header.
+  settingsTree,
+  // The server ends a Google connection here, and it is an address people saved: it leads to the
+  // section, with the result of the connection.
   createRoute({
     getParentRoute: () => rootRoute,
     path: CONNECTIONS_PATH,
-    component: ConnectionsScreen,
     validateSearch: parseConnectionsSearch,
+    beforeLoad: ({ search }) => {
+      throw redirect({ to: SETTINGS_PATHS.conexoes, search, replace: true });
+    },
   }),
 ]);
 

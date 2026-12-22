@@ -18,7 +18,7 @@ export const VIEW_LABELS = {
   fotos: 'Fotos',
 } as const satisfies Record<View, string>;
 
-export function viewFromPath(pathname: string): View {
-  const found = VIEWS.find((view) => VIEW_PATHS[view] === pathname);
-  return found ?? 'inicio';
+/** The tab of an address, or `undefined` on a screen that is not a tab (the settings). */
+export function tabFromPath(pathname: string): View | undefined {
+  return VIEWS.find((view) => VIEW_PATHS[view] === pathname);
 }
