@@ -54,14 +54,13 @@ export function formatDate(input: DateInput, options: { year?: boolean } = {}): 
  * Greeting by period of the day (RF-01), in America/Sao_Paulo.
  *
  * Limits (start hour, inclusive): "Bom dia" from 05:00, "Boa tarde" from 12:00,
- * "Boa noite" from 15:00 until 04:59. The 15:00 limit follows the acceptance
- * criterion of the task (14:59 and 15:00 must give different greetings), since
- * the PRD does not define the hours. Change it only here.
+ * "Boa noite" from 18:00 until 04:59 (the 00:00 to 04:59 range stays "Boa noite").
+ * Rule defined by the maintainer on 2026-12-22. Change it only here.
  */
 export const GREETING_LIMITS = {
   morningFrom: 5,
   afternoonFrom: 12,
-  eveningFrom: 15,
+  eveningFrom: 18,
 } as const;
 
 export type Greeting = 'Bom dia' | 'Boa tarde' | 'Boa noite';

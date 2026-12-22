@@ -88,24 +88,30 @@ describe('date and time formatting', () => {
 describe('getGreeting', () => {
   const local = (hhmm: string) => at(`2026-12-22T${hhmm}:00-03:00`);
 
-  it('changes between 14:59 and 15:00 (acceptance criterion)', () => {
-    expect(getGreeting(local('14:59'))).toBe('Boa tarde');
-    expect(getGreeting(local('15:00'))).toBe('Boa noite');
-  });
-
-  it('covers the other limits', () => {
+  it('changes between 04:59 and 05:00', () => {
     expect(getGreeting(local('04:59'))).toBe('Boa noite');
     expect(getGreeting(local('05:00'))).toBe('Bom dia');
+  });
+
+  it('changes between 11:59 and 12:00', () => {
     expect(getGreeting(local('11:59'))).toBe('Bom dia');
     expect(getGreeting(local('12:00'))).toBe('Boa tarde');
-    expect(getGreeting(local('00:00'))).toBe('Boa noite');
+  });
+
+  it('changes between 17:59 and 18:00', () => {
+    expect(getGreeting(local('17:59'))).toBe('Boa tarde');
+    expect(getGreeting(local('18:00'))).toBe('Boa noite');
+  });
+
+  it('keeps "Boa noite" across midnight', () => {
     expect(getGreeting(local('23:59'))).toBe('Boa noite');
+    expect(getGreeting(local('00:00'))).toBe('Boa noite');
   });
 
   it('does not depend on UTC', () => {
-    // 17:59 UTC is 14:59 in Sao Paulo.
-    expect(getGreeting(at('2026-12-22T17:59:00Z'))).toBe('Boa tarde');
-    expect(getGreeting(at('2026-12-22T18:00:00Z'))).toBe('Boa noite');
+    // 20:59 UTC is 17:59 in Sao Paulo.
+    expect(getGreeting(at('2026-12-22T20:59:00Z'))).toBe('Boa tarde');
+    expect(getGreeting(at('2026-12-22T21:00:00Z'))).toBe('Boa noite');
   });
 });
 
