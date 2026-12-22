@@ -37,6 +37,8 @@ export interface WsHubOptions {
   snapshot?: () => Record<string, unknown> | Promise<Record<string, unknown>>;
   /** Called for each valid message that the hub does not handle itself (commands, agent metrics). */
   onMessage?: (client: HubClient, message: TabletMessage | AgentMessage) => void | Promise<void>;
+  /** Called after a tablet reports its screen (`view.changed`). Must not throw. */
+  onViewChanged?: (client: HubClient, view: View) => void;
   /** Interval between server pings. */
   pingIntervalMs?: number;
   /** A client silent for longer than this is removed. */
@@ -154,6 +156,14 @@ export class WsHub {
         return;
       case 'view.changed':
         client.view = message.payload.view;
+        try {
+          this.opts.onViewChanged?.(client, client.view);
+        } catch (err) {
+          this.opts.logger?.warn(
+            { clientId: client.id, err: err instanceof Error ? err.message : 'unknown' },
+            'ws view handler failed',
+          );
+        }
         return;
     }
     try {
