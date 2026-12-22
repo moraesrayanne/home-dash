@@ -17,7 +17,7 @@ O design está no projeto do Claude Design (`GTGn1jExsvaH711fcvCGaj`) e, a parti
 
 ## Estado atual (2026-12-22)
 - PRD e arquitetura prontos (2026-12-14); design pronto (219 telas em 5 abas e estados).
-- Repositório criado com backlog, issues e Project. **Nenhum código ainda**: começa pela F0 (épicos E0 a E4).
+- Repositório criado com backlog (17 épicos, 86 tarefas), issues e o Project "Central Inteligente". **Nenhum código ainda**: começa pela F0 (épicos E0 a E4).
 - A VPS (Hostinger KVM 4) já roda o servidor de Project Zomboid (repositório `district-zero`); o painel convive com ele.
 - Os documentos antigos do repositório `home-lab` (MQTT, RabbitMQ, Hub com filas) estão **substituídos** pela arquitetura deste repositório.
 
