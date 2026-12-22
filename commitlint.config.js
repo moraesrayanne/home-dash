@@ -1,0 +1,11 @@
+// Conventional Commits, in English (CONTRIBUTING.md). Types follow the project list.
+export default {
+  extends: ['@commitlint/config-conventional'],
+  rules: {
+    'type-enum': [
+      2,
+      'always',
+      ['feat', 'fix', 'docs', 'chore', 'refactor', 'test', 'ci', 'build', 'style', 'perf'],
+    ],
+  },
+};
