@@ -1,0 +1,14 @@
+# Provisional Caddyfile (E0-10). The real domain and final headers come with E4-01.
+# HD_DOMAIN comes from deploy/.env; "localhost" makes Caddy issue a local, untrusted certificate.
+{$HD_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	reverse_proxy server:3000
+}
