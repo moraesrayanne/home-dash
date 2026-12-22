@@ -1,0 +1,51 @@
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import type { ViewReporter } from '../layout/view-reporter.js';
+import {
+  createWsClient,
+  defaultWsUrl,
+  type ConnectionStatus,
+  type DataMessage,
+  type WsClient,
+} from './client.js';
+import { toWireView } from './view-map.js';
+
+const WsContext = createContext<WsClient | null>(null);
+
+type WsProviderProps = { children: ReactNode; client?: WsClient };
+
+/** Owns the WebSocket connection for the whole app: opens on mount, closes on unmount. */
+export function WsProvider({ children, client: given }: WsProviderProps) {
+  const client = useMemo(() => given ?? createWsClient({ url: defaultWsUrl() }), [given]);
+  useEffect(() => {
+    client.start();
+    return () => client.stop();
+  }, [client]);
+  return <WsContext.Provider value={client}>{children}</WsContext.Provider>;
+}
+
+function useClient(): WsClient {
+  const client = useContext(WsContext);
+  if (client === null) throw new Error('useWs hooks need a <WsProvider>');
+  return client;
+}
+
+export function useConnectionStatus(): ConnectionStatus {
+  const client = useClient();
+  return useSyncExternalStore(client.subscribe, () => client.getState().status);
+}
+
+/** Last message received of a type (including the `snapshot`), or `undefined` before the first one. */
+export function useLastMessage<T extends DataMessage['type']>(
+  type: T,
+): Extract<DataMessage, { type: T }> | undefined {
+  const client = useClient();
+  return useSyncExternalStore(client.subscribe, () => client.getState().messages[type]) as
+    Extract<DataMessage, { type: T }> | undefined;
+}
+
+/** `ViewReporter` for `<App onViewChange>`: sends `view.changed` to the server. */
+export function useViewReporter(): ViewReporter {
+  const client = useClient();
+  return useMemo(() => (view) => client.reportView(toWireView(view)), [client]);
+}
