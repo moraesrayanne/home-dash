@@ -26,7 +26,7 @@ export const colors = {
   'accent-blue': '#3b82f6',
   'accent-fill-primary': 'rgb(59 130 246 / 0.42)',
   'accent-fill-nav': 'rgb(59 130 246 / 0.38)',
-  'hero-from': 'rgb(63 127 240 / 0.92)',
+  'hero-from': 'rgb(58 117 221 / 0.92)',
   'hero-to': 'rgb(30 79 207 / 0.88)',
   star: '#f4d58a',
   warn: '#fae2be',

@@ -1,6 +1,7 @@
 import { getZonedParts, type DateInput } from '@hd/shared';
 import type { ConnectionStatus } from '../ws/index.js';
 import type { ClimaData } from './cards/clima/clima-state.js';
+import type { SeuDiaData } from './cards/seu-dia/seu-dia-state.js';
 import type { TarefasData } from './cards/tarefas/tarefas-state.js';
 import type { CardState, HomeMode } from './cards/types.js';
 
@@ -16,7 +17,8 @@ export function isNight(input: DateInput): boolean {
 export const CARD_IDS = ['seuDia', 'clima', 'spotify', 'casa', 'tarefas'] as const;
 export type CardId = (typeof CARD_IDS)[number];
 
-export type CardStates = Record<Exclude<CardId, 'clima' | 'tarefas'>, CardState> & {
+export type CardStates = Record<Exclude<CardId, 'seuDia' | 'clima' | 'tarefas'>, CardState> & {
+  seuDia: CardState<SeuDiaData>;
   clima: CardState<ClimaData>;
   tarefas: CardState<TarefasData>;
 };

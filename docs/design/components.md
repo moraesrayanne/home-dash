@@ -88,7 +88,38 @@ A grade e os cinco cartões ficam em `apps/web/src/home/`. Cada cartão tem a su
 - **Erro:** aviso discreto (`InlineAlert`) dentro do cartão; os outros seguem. O botão de tentar de novo só aparece se houver `onRetry`.
 - **Status vindo do hub:** um cartão com conteúdo real lê `status`, `data` e `cause` da integração (no Clima eles vêm de uma requisição do próprio aparelho, veja abaixo). Os que ainda são provisórios seguem a regra antiga: com mensagem recebida o cartão fica `ready` (e continua assim se a conexão cair); sem mensagem fica `loading` e passa a `error` quando o cliente WebSocket desiste (`offline`).
 - **Modo da tela** (`home-mode.ts`): `loading` (todos carregando), `offline` (sem internet, com o chip no cabeçalho), `night` (das 21h às 4h59 em America/Sao_Paulo) e `day`. Dia livre e dia cheio não são modos: vêm do status e do conteúdo dos cartões.
-- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`. Para o Clima há também `clima-sol` (e as outras variações), `clima-antigo`, `clima-simulado`, `clima-local-aguardando`, `clima-local-pedindo`, `clima-local-indisponivel` e `clima-local-bloqueado`, com leituras inventadas (`weather-samples.ts`). Para as Tarefas, `tarefas-normal`, `muitas`, `texto-longo`, `desfazer`, `tudo-feito`, `vazio`, `erro`, `carregando`, `antigo`, `reconectar`, `desconectado`, `sem-acesso` e `nao-configurado` (sempre com o prefixo `tarefas-`), com tarefas inventadas (`task-samples.ts`). Nas prévias os toques não enviam nada.
+- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`. Para o Clima há também `clima-sol` (e as outras variações), `clima-antigo`, `clima-simulado`, `clima-local-aguardando`, `clima-local-pedindo`, `clima-local-indisponivel` e `clima-local-bloqueado`, com leituras inventadas (`weather-samples.ts`). Para o Seu dia, `dia-normal`, `agora`, `muitos`, `dia-todo`, `so-dia-todo`, `varios-dia-todo`, `fim`, `fim-sem-amanha`, `vazio`, `sobrepostos`, `texto-longo`, `parcial`, `parcial-vazio`, `antigo`, `reconectar`, `desconectado`, `sem-acesso`, `nao-configurado`, `erro` e `carregando` (sempre com o prefixo `dia-`), com eventos inventados e o relógio do cartão parado na hora do design (`day-samples.ts`). Para as Tarefas, `tarefas-normal`, `muitas`, `texto-longo`, `desfazer`, `tudo-feito`, `vazio`, `erro`, `carregando`, `antigo`, `reconectar`, `desconectado`, `sem-acesso` e `nao-configurado` (sempre com o prefixo `tarefas-`), com tarefas inventadas (`task-samples.ts`). Nas prévias os toques não enviam nada.
+
+## Cartão Seu dia (E6-04)
+
+Em `home/cards/seu-dia/`. Segue o [DS_07](design-system/DS_07_Cartao_SeuDia.dc.html). É só leitura: o único controle é o botão que leva a Conexões, quando a conta pede. A regra do que é agora, depois e amanhã fica em `day.ts`, sem nada de tela.
+
+| Situação | O que o cartão mostra |
+| --- | --- |
+| evento em andamento | destaque "Agora · termina em 20 min", com a barra de progresso |
+| nenhum em andamento | destaque "A seguir · em 45 min" |
+| nada mais com horário hoje | "Nada mais por hoje" (ou "Nenhum horário marcado hoje"), o primeiro de amanhã e os concluídos |
+| nenhum evento hoje | "Dia livre" |
+| `stale` | a agenda e "Atualizado às 08:10"; se a causa é a conta, também "Reconectar conta" |
+| `partial` | a agenda e "Algum calendário não foi lido." |
+| sem agenda por causa da conta | o motivo e o botão que leva a Conexões, como em Tarefas |
+| `error` sem dados | "Agenda desconectada" |
+
+- **Vários em andamento:** o destaque é o que começou por último (a reunião dentro de um bloco maior). Os outros ficam na lista com "Agora, até 13:00".
+- **Virada do dia:** um evento que começou ontem tem "ontem" no lugar da hora; um que passa da meia-noite diz "Até amanhã, 02:00" e não se repete em "Amanhã". Um evento com horário que ocupa o dia inteiro conta como de dia todo.
+- **Relógio:** o cartão se refaz a cada minuto, em America/Sao_Paulo.
+- **Cor da barra:** a do calendário no Google, clareada só o necessário para ter 3:1 contra o cartão (`event-color.ts`). O nome do calendário vem escrito em cada linha da lista de hoje.
+
+O que muda em relação ao design, **a validar com a mantenedora**:
+
+| Tema | No design | No código | Motivo |
+| --- | --- | --- | --- |
+| Rodapé | aniversários | "Amanhã": 2 linhas e "Mais N compromissos" (1 linha com aviso ou mais de um evento de dia todo) | Aniversários pausados |
+| Início do degradê do destaque | `rgba(63,127,240,.92)` | `rgb(58 117 221 / 0.92)` | Texto branco com 4,5:1 |
+| Evento concluído | opacidade .5 | `text-secondary` e o "check" da tela Noite | 4,5:1 e estado sem depender da cor |
+| Dia livre | "Próximo" | "Amanhã" | O mesmo rodapé dos outros estados |
+| Dia todo | uma faixa | até 2 faixas (1 com aviso); as outras abrem a lista de hoje | |
+| Erro | "Reconectar" e a última sincronização | sem botão nem hora | Não há comando para pedir a agenda de novo; com hora conhecida o cartão mostra a agenda antiga |
 
 ## Cartão Clima (E8-02)
 

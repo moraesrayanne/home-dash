@@ -2,12 +2,13 @@ import { CARD_IDS, type CardStates } from './home-mode.js';
 import type { CardState, CardStatus, ClimaData, HomeMode } from './cards/index.js';
 import type { TaskActions } from '../tasks/index.js';
 import type { LocationStatus } from '../weather/index.js';
+import { DIA_SAMPLES } from './day-samples.js';
 import { TAREFAS_SAMPLES } from './task-samples.js';
 import { climaSample, WEATHER_SAMPLE_NAMES } from './weather-samples.js';
 
 // Development only: `/?estado=<nome>` draws a whole-screen state of the design without a server,
-// to look at it in the browser. No data, only the status of each card, except the weather, which
-// has invented readings (`clima-chuva`, ...). Not used in production (HomeScreen checks
+// to look at it in the browser. No data, only the status of each card, except the ones with
+// content, which have invented data (`clima-chuva`, `dia-normal`, `tarefas-muitas`, ...). Not used in production (HomeScreen checks
 // `import.meta.env.DEV`, so the bundler drops it).
 type Preview = { states: CardStates; mode: HomeMode; location?: LocationStatus };
 /** The taps do nothing in a preview: they must not reach a real server. */
@@ -26,7 +27,11 @@ export function readPreview(search: string, now = Date.now()): InertPreview | nu
 function findPreview(search: string, now: number): Preview | null {
   const name = new URLSearchParams(search).get('estado');
   const day = (clima: CardState<ClimaData>): Preview => ({
-    states: { ...all('ready', clima), tarefas: TAREFAS_SAMPLES['normal']!(now) },
+    states: {
+      ...all('ready', clima),
+      seuDia: DIA_SAMPLES['normal']!,
+      tarefas: TAREFAS_SAMPLES['normal']!(now),
+    },
     mode: 'day',
   });
 
@@ -39,6 +44,12 @@ function findPreview(search: string, now: number): Preview | null {
     return { states: { ...states, tarefas: tarefas(now) }, mode };
   }
 
+  const seuDia = name?.startsWith('dia-') && DIA_SAMPLES[name.slice('dia-'.length)];
+  if (seuDia) {
+    const { states, mode } = day({ status: 'ready', data: climaSample('sol', now) });
+    return { states: { ...states, seuDia }, mode };
+  }
+
   switch (name) {
     case 'carregando':
       return { states: all('loading', { status: 'loading' }), mode: 'loading' };
@@ -46,15 +57,27 @@ function findPreview(search: string, now: number): Preview | null {
       return { states: all('error', { status: 'error' }), mode: 'offline' };
     case 'dia-livre':
       return {
-        states: all('empty', { status: 'ready', data: climaSample('parcial', now) }),
+        states: {
+          ...all('empty', { status: 'ready', data: climaSample('parcial', now) }),
+          seuDia: DIA_SAMPLES['vazio']!,
+        },
         mode: 'day',
       };
     case 'dia-cheio': {
       const { states, mode } = day({ status: 'ready', data: climaSample('sol', now) });
-      return { states: { ...states, tarefas: TAREFAS_SAMPLES['muitas']!(now) }, mode };
+      return {
+        states: {
+          ...states,
+          seuDia: DIA_SAMPLES['muitos']!,
+          tarefas: TAREFAS_SAMPLES['muitas']!(now),
+        },
+        mode,
+      };
     }
-    case 'noite':
-      return { ...day({ status: 'ready', data: climaSample('noite', now) }), mode: 'night' };
+    case 'noite': {
+      const { states } = day({ status: 'ready', data: climaSample('noite', now) });
+      return { states: { ...states, seuDia: DIA_SAMPLES['fim']! }, mode: 'night' };
+    }
     case 'um-com-erro':
       return day({ status: 'error' });
     case 'clima-simulado':

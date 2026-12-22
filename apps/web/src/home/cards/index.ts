@@ -1,4 +1,5 @@
 export { SeuDiaCard } from './seu-dia/SeuDiaCard.js';
+export { parseCalendar, resolveSeuDiaState, type SeuDiaData } from './seu-dia/seu-dia-state.js';
 export { ClimaCard } from './clima/ClimaCard.js';
 export { SpotifyCard } from './spotify/SpotifyCard.js';
 export { CasaCard } from './casa/CasaCard.js';

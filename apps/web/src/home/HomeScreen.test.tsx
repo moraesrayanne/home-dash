@@ -15,6 +15,7 @@ import {
   type WsClient,
   type WsClientState,
 } from '../ws/index.js';
+import { at, timed } from './day-samples.js';
 import { weatherSample } from './weather-samples.js';
 import { getHomeMode, isNight, resolveCardState, type CardStates } from './home-mode.js';
 
@@ -53,6 +54,11 @@ const TASKS = {
   status: 'ok',
   fetchedAt: 1,
   data: [{ id: 'a', title: 'Regar as plantas', done: false }],
+};
+const CALENDAR = {
+  status: 'ok',
+  fetchedAt: 1,
+  data: { partial: false, events: [timed('Consulta médica', at(14, 30), 45)] },
 };
 const TASKS_MESSAGE = { type: 'tasks.updated', payload: TASKS, ts: 1 };
 const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
@@ -138,26 +144,19 @@ describe('Início screen', () => {
   it('keeps the last data when the connection drops and shows it again when it returns', async () => {
     server.use(http.post(WEATHER_PATH, () => HttpResponse.json(weather)));
     const all = {
+      'calendar.updated': { type: 'calendar.updated', payload: CALENDAR, ts: 1 },
       'player.updated': msg('player.updated'),
       'device.updated': msg('device.updated'),
       'tasks.updated': TASKS_MESSAGE,
     } as never;
     const { set } = renderHome({ status: 'online', messages: all });
-    // Seu dia is not fed yet (E6-04).
-    const expected = ['loading', 'ready', 'ready', 'ready', 'ready'];
+    const expected = ['ready', 'ready', 'ready', 'ready', 'ready'];
     await waitFor(() =>
       expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(expected),
     );
     act(() => set({ status: 'reconnecting', messages: all }));
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(expected);
     expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument();
-  });
-
-  it('Seu dia stays as it was when the calendar arrives: its content comes in E6-04', () => {
-    const messages = { 'calendar.updated': msg('calendar.updated') } as never;
-    renderHome({ status: 'online', messages });
-    expect(cardsOf()[0]).toHaveAttribute('data-status', 'loading');
-    expect(screen.queryByText('Conteúdo em construção.')).not.toBeInTheDocument();
   });
 
   it('Clima gets its data from its own request, and the other cards wait for theirs', async () => {

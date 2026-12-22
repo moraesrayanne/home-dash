@@ -10,7 +10,7 @@ import { expectNoA11yViolations } from '../../../test/axe.js';
 import { createWsClient, WsProvider } from '../../../ws/index.js';
 import { TAREFAS_SAMPLES } from '../../task-samples.js';
 import { TarefasCard } from './TarefasCard.js';
-import { listTime } from './tarefas-state.js';
+import { outdatedText } from '../OutdatedLine.js';
 
 type Sent = { type: string; payload: Record<string, unknown> };
 
@@ -508,8 +508,7 @@ describe('drawing of each state', () => {
 
   it('the time of an old list has the day when it is not today', () => {
     const now = Date.UTC(2026, 11, 14, 15);
-    expect(listTime(now - 3_600_000, now)).toBe('Atualizado às 11:00');
-    expect(listTime(now - 24 * 3_600_000, now)).toBe('Atualizado em 13 de dezembro, 12:00');
-    expect(listTime(null, now)).toBe('Lista desatualizada');
+    expect(outdatedText(now - 3_600_000, now)).toBe('Atualizado às 11:00');
+    expect(outdatedText(now - 24 * 3_600_000, now)).toBe('Atualizado em 13 de dezembro, 12:00');
   });
 });

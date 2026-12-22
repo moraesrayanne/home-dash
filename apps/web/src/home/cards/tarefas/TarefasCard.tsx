@@ -3,13 +3,14 @@ import { ConnectionsLink } from '../../../accounts/index.js';
 import { GlassCard, Icon, IconButton, PillButton, Skeleton } from '../../../components/index.js';
 import { cx } from '../../../components/cx.js';
 import type { TaskActions } from '../../../tasks/index.js';
-import { useNow } from '../../use-now.js';
+import type { AccountProblem } from '../google-account.js';
+import { OutdatedLine } from '../OutdatedLine.js';
 import { SkeletonRows } from '../SkeletonRows.js';
 import type { CardProps } from '../types.js';
 import { NewTaskDialog } from './NewTaskDialog.js';
 import { TarefasMessage } from './TarefasMessage.js';
 import { TaskRow } from './TaskRow.js';
-import { listTime, type AccountProblem, type TarefasData } from './tarefas-state.js';
+import type { TarefasData } from './tarefas-state.js';
 
 type TarefasCardProps = CardProps<TarefasData> & { actions?: TaskActions | undefined };
 
@@ -154,7 +155,14 @@ export function TarefasCard({
           ) : null}
         </header>
 
-        {connect ? null : <OutdatedLine data={data} />}
+        {connect ? null : (
+          <OutdatedLine
+            since={data.outdatedSince}
+            undated="Lista desatualizada"
+            reconnect={data.reconnect}
+            withButtonClassName="my-10"
+          />
+        )}
 
         {status === 'loading' ? <LoadingRows /> : null}
         {status === 'error' ? (
@@ -242,25 +250,6 @@ export function TarefasCard({
         />
       ) : null}
     </GlassCard>
-  );
-}
-
-/** The list may be old: since when, and the way to the accounts when that is what it takes. */
-function OutdatedLine({ data: { outdatedSince, reconnect } }: { data: TarefasData }) {
-  const now = useNow();
-  if (outdatedSince === undefined && !reconnect) return null;
-  const text = (
-    <p className="text-meta-sm text-warn m-0 flex items-center gap-4 tabular-nums">
-      <Icon name="alert" size={14} className="shrink-0" />
-      {listTime(outdatedSince ?? null, now)}
-    </p>
-  );
-  if (!reconnect) return text;
-  return (
-    <div className="my-10 flex h-36 shrink-0 items-center justify-between gap-12">
-      {text}
-      <ConnectionsLink>Reconectar conta</ConnectionsLink>
-    </div>
   );
 }
 

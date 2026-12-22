@@ -37,7 +37,7 @@ background:
   linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
 
 /* hero (cartão de evento) */
-background: linear-gradient(135deg, rgba(63,127,240,.92), rgba(30,79,207,.88));
+background: linear-gradient(135deg, rgba(58,117,221,.92), rgba(30,79,207,.88));
 
 /* empty-circle (ilustração dos estados vazios) */
 background: radial-gradient(circle, rgba(79,147,255,.28), rgba(79,147,255,.04));
@@ -65,7 +65,7 @@ border: 1px solid rgba(255,255,255,.12);
 | `accent-blue` | `#3B82F6` | Caixa de tarefa concluída |
 | `accent-fill-primary` | `rgba(59,130,246,.42)` | Botão primário (`.pill2.p`), com anel interno `rgba(255,255,255,.18)` |
 | `accent-fill-nav` | `rgba(59,130,246,.38)` | Item ativo da navegação, com o mesmo anel interno |
-| `hero-from` / `hero-to` | `rgba(63,127,240,.92)` / `rgba(30,79,207,.88)` | Degradê 135 graus do hero |
+| `hero-from` / `hero-to` | `rgba(58,117,221,.92)` / `rgba(30,79,207,.88)` | Degradê 135 graus do hero. No design o início é `rgba(63,127,240,.92)`, escurecido na E6-04 para 4,5:1 |
 
 ### Status
 
