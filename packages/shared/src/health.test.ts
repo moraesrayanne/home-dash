@@ -3,7 +3,10 @@ import { HealthSchema } from './index.js';
 
 describe('HealthSchema', () => {
   it('accepts a valid payload', () => {
-    expect(HealthSchema.parse({ status: 'ok', version: '0.0.0' })).toEqual({ status: 'ok', version: '0.0.0' });
+    expect(HealthSchema.parse({ status: 'ok', version: '0.0.0' })).toEqual({
+      status: 'ok',
+      version: '0.0.0',
+    });
   });
 
   it('rejects an unknown status', () => {
