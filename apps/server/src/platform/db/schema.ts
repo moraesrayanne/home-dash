@@ -1,4 +1,7 @@
+import { DeviceActionSchema, DeviceCapabilitySchema } from '@hd/shared';
+import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { jsonList } from './json-list.js';
 
 /**
  * Initial schema (docs/architecture.md, "Modelo de dados").
@@ -22,21 +25,28 @@ export const cache = sqliteTable('cache', {
   fetchedAt: integer('fetched_at').notNull(),
 });
 
-/** Device catalog and what each one accepts. `capabilities` is JSON text. */
+/**
+ * Device catalog and what each one accepts. `capabilities` is a JSON list; the `{}` default is
+ * from the first migration (SQLite cannot change it without rebuilding the table) and reads as [].
+ */
 export const devices = sqliteTable('devices', {
   id: text('id').primaryKey(),
   provider: text('provider').notNull(),
   name: text('name').notNull(),
   room: text('room'),
   type: text('type').notNull(),
-  capabilities: text('capabilities').notNull().default('{}'),
+  capabilities: jsonList('capabilities', DeviceCapabilitySchema)
+    .notNull()
+    .default(sql`'{}'`),
 });
 
-/** Scenes (Work, Play, Relax, Turn everything off). `actions` is JSON text. */
+/** Scenes. The initial four come from migration 0002. `actions` is a JSON list of device + command. */
 export const scenes = sqliteTable('scenes', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  actions: text('actions').notNull().default('[]'),
+  actions: jsonList('actions', DeviceActionSchema)
+    .notNull()
+    .default(sql`'[]'`),
 });
 
 /** Key/value settings (city, alert limits, intervals). */
