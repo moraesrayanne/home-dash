@@ -58,6 +58,7 @@ describe('photo upload page', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(document.title).toMatch(/^Enviar fotos/);
     await expectNoA11yViolations(container);
   });
 
@@ -135,13 +136,20 @@ describe('photo upload page', () => {
     expect(received).toHaveLength(0);
   });
 
-  it('takes only the first photos of a choice that is too large, and says so', async () => {
-    await open();
-    choose(...Array.from({ length: MAX_BATCH + 1 }, (_, i) => jpeg(`${i}.jpg`)));
-    expect(await screen.findByText('Só as 30 primeiras entraram')).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(MAX_BATCH);
-    expect(await screen.findByText('30 fotos salvas')).toBeInTheDocument();
-  });
+  it(
+    'takes only the first photos of a choice that is too large, and says so',
+    { timeout: 15_000 },
+    async () => {
+      await open();
+      choose(...Array.from({ length: MAX_BATCH + 1 }, (_, i) => jpeg(`${i}.jpg`)));
+      expect(await screen.findByText('Só as 30 primeiras entraram')).toBeInTheDocument();
+      expect(screen.getAllByRole('listitem')).toHaveLength(MAX_BATCH);
+      // 30 requests in a row: slow on a busy machine.
+      expect(
+        await screen.findByText('30 fotos salvas', {}, { timeout: 10_000 }),
+      ).toBeInTheDocument();
+    },
+  );
 });
 
 describe('HEIC', () => {

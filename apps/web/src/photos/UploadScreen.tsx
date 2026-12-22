@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Chip, Eyebrow, GlassCard, InlineAlert, PillButton, Spinner } from '../components/index.js';
+import { usePageTitle } from '../page-title.js';
 import { MAX_BATCH, usePhotoUpload, type UploadItem } from './use-photo-upload.js';
 
 /** Address of the page, opened on the phone. */
@@ -79,6 +80,7 @@ function summaryOf(items: UploadItem[]): string {
  * only uses the existing components and tokens, in one column, for a screen of about 390 px.
  */
 export function UploadScreen() {
+  usePageTitle('Enviar fotos');
   const { items, add, retry } = usePhotoUpload();
   const [tooMany, setTooMany] = useState(false);
   const input = useRef<HTMLInputElement>(null);
