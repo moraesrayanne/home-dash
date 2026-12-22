@@ -9,3 +9,6 @@ afterEach(() => {
   server.resetHandlers();
 });
 afterAll(() => server.close());
+
+// jsdom does not implement scrolling; the router calls it on navigation.
+if (typeof window !== 'undefined') window.scrollTo = () => undefined;
