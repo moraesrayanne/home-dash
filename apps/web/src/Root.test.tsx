@@ -1,0 +1,260 @@
+import { apiError, type AuthState } from '@hd/shared';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KEEP_ALIVE_MS } from './auth/session.js';
+import { Root } from './Root.js';
+import { createAppRouter, createTestHistory } from './router.js';
+import { expectNoA11yViolations } from './test/axe.js';
+import { server } from './test/server.js';
+import { createWsClient } from './ws/index.js';
+
+class FakeSocket {
+  static all: FakeSocket[] = [];
+  readyState = 0;
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: CloseEvent) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  constructor() {
+    FakeSocket.all.push(this);
+  }
+  send() {}
+  close() {
+    this.drop();
+  }
+  open() {
+    this.readyState = 1;
+    this.onopen?.(new Event('open'));
+  }
+  drop() {
+    this.readyState = 3;
+    this.onclose?.({} as CloseEvent);
+  }
+}
+
+const PASSWORD = 'uma senha de teste';
+const STATE: AuthState = {
+  authenticated: true,
+  session: { deviceLabel: 'Teste', createdAt: 1, lastSeen: 1, expiresAt: 2 },
+};
+const ok = () => HttpResponse.json(STATE);
+const unauthorized = () => HttpResponse.json(apiError('UNAUTHORIZED'), { status: 401 });
+
+/** What the fake server answers; each test changes it as the story goes. */
+let me: () => Response;
+let loginAnswer: () => Response;
+let loginBodies: unknown[];
+
+beforeEach(() => {
+  FakeSocket.all = [];
+  me = unauthorized;
+  loginAnswer = ok;
+  loginBodies = [];
+  server.use(
+    http.get('/api/auth/me', () => me()),
+    http.post('/api/auth/login', async ({ request }) => {
+      loginBodies.push(await request.json());
+      return loginAnswer();
+    }),
+  );
+});
+afterEach(() => vi.useRealTimers());
+
+function renderAt(path = '/') {
+  const router = createAppRouter(createTestHistory(path));
+  const wsClient = createWsClient({ url: 'ws://x/ws', createSocket: () => new FakeSocket() });
+  return { router, ...render(<Root router={router} wsClient={wsClient} />) };
+}
+
+const passwordField = () => screen.findByLabelText('Senha');
+const tabBar = () => screen.findByRole('navigation', { name: 'Telas do painel' });
+const enter = () => screen.getByRole('button', { name: /^Entr/ });
+
+async function tryPassword(value = PASSWORD) {
+  fireEvent.change(await passwordField(), { target: { value } });
+  fireEvent.click(enter());
+}
+
+describe('route protection', () => {
+  it.each(['/', '/agenda', '/casa', '/pc', '/fotos'])(
+    'without a session, %s shows only the login: no tabs, no header, no WebSocket',
+    async (path) => {
+      renderAt(path);
+      expect(await passwordField()).toBeInTheDocument();
+      expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+      expect(FakeSocket.all).toHaveLength(0);
+    },
+  );
+
+  it('with a session, opens the asked screen directly and connects the WebSocket', async () => {
+    me = ok;
+    const { router } = renderAt('/agenda');
+    await tabBar();
+    expect(router.state.location.pathname).toBe('/agenda');
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it('a correct login goes to the Início and connects the WebSocket', async () => {
+    const { router } = renderAt('/agenda');
+    await tryPassword();
+    await tabBar();
+    expect(await screen.findByRole('region', { name: 'Seu dia' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(loginBodies).toEqual([{ password: PASSWORD }]);
+  });
+
+  it('goes back to the login when the server ends the session, and stops reconnecting', async () => {
+    me = ok;
+    renderAt();
+    await tabBar();
+    me = unauthorized;
+    act(() => FakeSocket.all[0]!.drop());
+    expect(await passwordField()).toHaveFocus();
+    expect(screen.getByText('Sua sessão terminou')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    const attempts = FakeSocket.all.length;
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(FakeSocket.all).toHaveLength(attempts);
+  });
+
+  it('keeps who is signed in when the server is out of reach', async () => {
+    me = ok;
+    renderAt();
+    await tabBar();
+    const asked = vi.fn(() => HttpResponse.error());
+    me = asked;
+    act(() => FakeSocket.all[0]!.drop());
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(await tabBar()).toBeInTheDocument();
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
+  });
+
+  it('renews the login over HTTP twice a day, because the WebSocket cannot', async () => {
+    const asked = vi.fn(ok);
+    me = asked;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderAt();
+    await tabBar();
+    asked.mockClear();
+    act(() => void vi.advanceTimersByTime(KEEP_ALIVE_MS));
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    expect(await tabBar()).toBeInTheDocument();
+  });
+
+  it('at startup without a server, says so instead of asking for the password, then recovers', async () => {
+    me = () => HttpResponse.error();
+    const { container } = renderAt();
+    expect(await screen.findByText('Sem conexão com o servidor')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
+    expect(FakeSocket.all).toHaveLength(0);
+    await expectNoA11yViolations(container);
+    me = ok;
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar agora' }));
+    expect(await tabBar()).toBeInTheDocument();
+  });
+
+  it('at startup without a server, tries again by itself', async () => {
+    me = () => HttpResponse.error();
+    renderAt();
+    await screen.findByText('Sem conexão com o servidor');
+    me = ok;
+    expect(
+      await screen.findByRole('navigation', { name: 'Telas do painel' }, { timeout: 3000 }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('login screen', () => {
+  it('starts with the focus in the password field and has no accessibility violations', async () => {
+    const { container } = renderAt();
+    expect(await passwordField()).toHaveFocus();
+    await expectNoA11yViolations(container);
+  });
+
+  it('on a wrong password, explains it, marks the field and gives the focus back to it', async () => {
+    loginAnswer = unauthorized;
+    const { container } = renderAt();
+    await tryPassword('errada');
+    expect(await screen.findByText('Senha incorreta')).toBeInTheDocument();
+    const field = await passwordField();
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(/Senha incorreta/);
+    expect(field).toHaveValue('errada'); // kept, so it can be shown and fixed
+    // A 401 of the login is not an ended session.
+    expect(screen.queryByText('Sua sessão terminou')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('does not call the server with an empty password', async () => {
+    renderAt();
+    await passwordField();
+    fireEvent.click(enter());
+    expect(await screen.findByText('Falta a senha')).toBeInTheDocument();
+    expect(await passwordField()).toHaveFocus();
+    expect(loginBodies).toEqual([]);
+  });
+
+  it('when locked, blocks the button for the time of retry-after and then releases it', async () => {
+    loginAnswer = () =>
+      HttpResponse.json(apiError('TOO_MANY_REQUESTS'), {
+        status: 429,
+        headers: { 'retry-after': '90' },
+      });
+    renderAt();
+    await passwordField();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await tryPassword();
+    expect(await screen.findByText('Muitas tentativas seguidas')).toBeInTheDocument();
+    expect(screen.getByText(/espere 1 min 30 s/)).toBeInTheDocument();
+    expect(enter()).toBeDisabled();
+    expect(await passwordField()).toHaveFocus();
+
+    // Enter on the keyboard does not get around the lock.
+    fireEvent.submit((await passwordField()).closest('form')!);
+    expect(loginBodies).toHaveLength(1);
+
+    act(() => void vi.advanceTimersByTime(80_000));
+    expect(enter()).toBeDisabled();
+    expect(enter()).toHaveTextContent(/Entrar em \d+ s/);
+
+    act(() => void vi.advanceTimersByTime(11_000));
+    expect(enter()).toBeEnabled();
+    expect(enter()).toHaveTextContent(/^Entrar$/);
+    expect(screen.queryByText('Muitas tentativas seguidas')).not.toBeInTheDocument();
+
+    loginAnswer = ok;
+    fireEvent.click(enter());
+    expect(await tabBar()).toBeInTheDocument();
+  });
+
+  it('tells a server out of reach from a wrong password', async () => {
+    loginAnswer = () => HttpResponse.error();
+    renderAt();
+    await tryPassword();
+    expect(await screen.findByText('Sem conexão com o servidor')).toBeInTheDocument();
+    expect(await passwordField()).not.toHaveAttribute('aria-invalid');
+    expect(enter()).toBeEnabled();
+  });
+
+  it('shows and hides the password', async () => {
+    renderAt();
+    const field = await passwordField();
+    expect(field).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(field).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+
+  it('gives the field and the button the touch target of 56 px (--touch-target)', async () => {
+    renderAt();
+    expect((await passwordField()).className).toContain('h-(--touch-target)');
+    expect(enter().className).toContain('min-h-(--touch-target)');
+  });
+});

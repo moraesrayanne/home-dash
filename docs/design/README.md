@@ -165,4 +165,4 @@ O conteúdo desses cartões e variações já está descrito em DS_07 a DS_11 (c
 - **Estados ainda não desenhados:** alerta térmico no Início e "reconectando".
 - **Temas:** `AzulConfig` mostra Azul, Floresta e Noite em Aparência e um modo noite automático; só o Azul tem tokens (ver [`tokens.md`](tokens.md)).
 - **Alvos de toque:** o design usa botões de 36 a 52 px; o CONTRIBUTING pede 56 px. Detalhes em [`tokens.md`](tokens.md).
-- Não há tela de login: a E3-04 propõe uma.
+- Não há tela de login no design: a E3-04 propôs uma (`apps/web/src/auth/LoginScreen.tsx`), com os componentes e tokens existentes. A aparência espera a validação da mantenedora.

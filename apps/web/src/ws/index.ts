@@ -1,6 +1,7 @@
 export { createWsClient, defaultWsUrl } from './client.js';
 export type { ConnectionStatus, DataMessage, WsClient, WsClientState } from './client.js';
 export {
+  useConnectionFailure,
   useConnectionStatus,
   useLastMessage,
   useNoticeStream,
