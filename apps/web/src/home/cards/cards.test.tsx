@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '../../test/axe.js';
-import { CasaCard, SeuDiaCard, SpotifyCard, TarefasCard } from './index.js';
+import { CasaCard, SeuDiaCard, SpotifyCard } from './index.js';
 import type { CardProps, CardStatus } from './index.js';
 
 type Case = {
@@ -15,7 +15,7 @@ type Case = {
   retry: string;
 };
 
-// Clima has real content and its own file: clima/clima.test.tsx.
+// Clima and Tarefas have real content and their own files, in their folders.
 const CASES: Case[] = [
   {
     name: 'Seu dia',
@@ -46,15 +46,6 @@ const CASES: Case[] = [
     empty: ['Nenhum dispositivo', 'Adicione lâmpadas e tomadas para controlar a casa daqui.'],
     error: ['Casa indisponível', 'Não foi possível falar com os dispositivos agora.'],
     retry: 'Tentar reconectar',
-  },
-  {
-    name: 'Tarefas',
-    Card: TarefasCard,
-    title: 'Para hoje',
-    counter: { empty: '0 / 0', error: '— / —' },
-    empty: ['Nenhuma tarefa para hoje', 'Adicione algo ou aproveite o dia livre.'],
-    error: ['Não foi possível carregar', 'Suas tarefas continuam salvas.'],
-    retry: 'Tentar de novo',
   },
 ];
 

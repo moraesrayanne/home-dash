@@ -321,6 +321,9 @@
     linear-gradient(145deg, var(--color-white-a07), var(--color-white-a025));
   --hero-bg: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
   --empty-circle-bg: radial-gradient(circle, rgb(79 147 255 / 0.28), rgb(79 147 255 / 0.04));
+  /* Dialog over the screen (Ag_NovoCompromisso). */
+  --dialog-bg: linear-gradient(145deg, rgb(40 70 130 / 0.55), rgb(15 30 70 / 0.65));
+  --dialog-scrim: rgb(3 8 20 / 0.62);
   --skeleton-bg: linear-gradient(
     90deg,
     var(--color-white-a06),
@@ -361,6 +364,13 @@
 /* Tints a `bg-glass` card: the card sets `--weather-bg` to one of the values above. */
 @utility weather-glass {
   --glass-bg: var(--weather-bg);
+}
+@utility dialog-surface {
+  background: var(--dialog-bg), var(--color-bg-bottom);
+  &::backdrop {
+    background: var(--dialog-scrim);
+    backdrop-filter: blur(6px);
+  }
 }
 @utility bg-hero {
   background: var(--hero-bg);

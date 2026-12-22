@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from '../screens/HomeScreen.js';
+import { TasksProvider } from '../tasks/index.js';
 import { Header } from '../layout/Header.js';
 import { ToastProvider } from '../notices/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
@@ -48,6 +49,12 @@ const weather: WeatherResponse = {
   simulated: true,
   refreshInMs: 900_000,
 };
+const TASKS = {
+  status: 'ok',
+  fetchedAt: 1,
+  data: [{ id: 'a', title: 'Regar as plantas', done: false }],
+};
+const TASKS_MESSAGE = { type: 'tasks.updated', payload: TASKS, ts: 1 };
 const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
 const cardsOf = () => NAMES.map((name) => screen.getByRole('region', { name }));
 
@@ -68,8 +75,10 @@ function renderHome(state: WsClientState) {
     <WsProvider client={fake.client}>
       <WeatherProvider>
         <ToastProvider>
-          <Header />
-          <HomeScreen />
+          <TasksProvider>
+            <Header />
+            <HomeScreen />
+          </TasksProvider>
         </ToastProvider>
       </WeatherProvider>
     </WsProvider>,
@@ -117,7 +126,7 @@ describe('Início screen', () => {
     // Only the tasks have data; the connection is given up, so the others fail.
     renderHome({
       status: 'offline',
-      messages: { 'tasks.updated': msg('tasks.updated') } as never,
+      messages: { 'tasks.updated': TASKS_MESSAGE } as never,
     });
     const cards = cardsOf();
     const tasks = cards.pop();
@@ -131,7 +140,7 @@ describe('Início screen', () => {
     const all = {
       'player.updated': msg('player.updated'),
       'device.updated': msg('device.updated'),
-      'tasks.updated': msg('tasks.updated'),
+      'tasks.updated': TASKS_MESSAGE,
     } as never;
     const { set } = renderHome({ status: 'online', messages: all });
     // Seu dia is not fed yet (E6-04).
@@ -174,13 +183,13 @@ describe('Início screen', () => {
 
   it('night (InicioFull_Noite): marks the grid as night by the Sao Paulo hour', () => {
     vi.setSystemTime(new Date(NIGHT));
-    const all = { 'tasks.updated': msg('tasks.updated') } as never;
+    const all = { 'tasks.updated': TASKS_MESSAGE } as never;
     const { container } = renderHome({ status: 'online', messages: all });
     expect(container.querySelector('[data-mode="night"]')).not.toBeNull();
   });
 
   it('day: marks the grid as day', () => {
-    const all = { 'tasks.updated': msg('tasks.updated') } as never;
+    const all = { 'tasks.updated': TASKS_MESSAGE } as never;
     const { container } = renderHome({ status: 'online', messages: all });
     expect(container.querySelector('[data-mode="day"]')).not.toBeNull();
   });

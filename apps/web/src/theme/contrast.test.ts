@@ -127,6 +127,13 @@ describe.each(Object.entries(backgrounds))('text field border (3:1) on %s', (_na
   });
 });
 
+// The box of an open task has no fill: its border alone shows the control.
+describe.each(Object.entries(backgrounds))('task box border (3:1) on %s', (_name, bg) => {
+  it('against the card', () => {
+    expect(ratio(over(parse(colors['white-a60']), bg), bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // `stale-data` (theme.css) fades the last data while there is no connection. Same rule: 4.5:1.
 describe('last data without a connection (stale-data)', () => {
   const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
