@@ -17,8 +17,8 @@ type Session = {
   expired: boolean;
   /** Rejects with `HttpError` or `UnreachableError`; the password is sent and forgotten. */
   login: (password: string) => Promise<void>;
-  /** Asks the server whether the session still holds. Never rejects. */
-  verify: () => Promise<void>;
+  /** Asks the server whether the session still holds: `true` only if it answered yes. Never rejects. */
+  verify: () => Promise<boolean>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -43,20 +43,22 @@ export function SessionProvider({ children, onLogin }: SessionProviderProps) {
   const [failures, setFailures] = useState(0);
 
   const check = useCallback(
-    (signal?: AbortSignal): Promise<void> =>
+    (signal?: AbortSignal): Promise<boolean> =>
       apiRequest('/api/auth/me', AuthStateSchema, { signal }).then(
         () => {
-          if (signal?.aborted) return;
+          if (signal?.aborted) return false;
           // Never brings back a session that ended while this answer was on its way.
           setSession((now) => (now.status === 'signedOut' ? now : { ...now, status: 'signedIn' }));
+          return true;
         },
         (error: unknown) => {
           // The 401 was already handled by `onUnauthorized`.
-          if (signal?.aborted || (error instanceof HttpError && error.status === 401)) return;
+          if (signal?.aborted || (error instanceof HttpError && error.status === 401)) return false;
           setSession((now) =>
             now.status === 'checking' ? { ...now, status: 'unreachable' } : now,
           );
           setFailures((count) => count + 1);
+          return false;
         },
       ),
     [],

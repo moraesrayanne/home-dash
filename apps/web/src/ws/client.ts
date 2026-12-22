@@ -7,7 +7,7 @@ import {
 } from '@hd/shared';
 import { backoffDelay } from './backoff.js';
 
-/** `connecting`: first attempt. `online`: socket open. `reconnecting`: dropped, retrying soon. `offline`: still failing. */
+/** `connecting`: first attempt. `online`: socket open. `reconnecting`: dropped, retrying. `offline`: down for a while (still retrying). */
 export type ConnectionStatus = 'connecting' | 'online' | 'reconnecting' | 'offline';
 
 // `notice` is an event, not state: every one must be seen, so it has its own channel (`onNotice`).
@@ -20,8 +20,12 @@ export type WsClientState = {
   messages: MessagesByType;
 };
 
-/** After this many failed attempts in a row the status becomes `offline` (it keeps retrying). */
-export const OFFLINE_AFTER_FAILURES = 3;
+/**
+ * Time without a connection until the status becomes `offline` (it keeps retrying). By time, not
+ * by number of failures: a refused attempt fails in milliseconds and a lost network may take
+ * minutes to. Long enough for the server to restart without the panel calling it an outage.
+ */
+export const OFFLINE_AFTER_MS = 15_000;
 /** The server pings every 15 s and drops after 40 s of silence; the client uses a bit more. */
 export const SILENCE_LIMIT_MS = 45_000;
 
@@ -64,6 +68,7 @@ export function createWsClient(options: WsClientOptions) {
   let socket: SocketLike | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
+  let offlineTimer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
   let running = false;
   let lastSeen = 0;
@@ -81,6 +86,15 @@ export function createWsClient(options: WsClientOptions) {
   const armWatchdog = () => {
     clearTimeout(watchdog);
     watchdog = setTimeout(() => socket?.close(), SILENCE_LIMIT_MS);
+  };
+
+  /** Starts counting towards `offline`, unless it is already counting. */
+  const armOffline = () => {
+    offlineTimer ??= setTimeout(() => setState({ status: 'offline' }), OFFLINE_AFTER_MS);
+  };
+  const disarmOffline = () => {
+    clearTimeout(offlineTimer);
+    offlineTimer = undefined;
   };
 
   const handleMessage = (event: MessageEvent) => {
@@ -107,6 +121,7 @@ export function createWsClient(options: WsClientOptions) {
     current.onopen = () => {
       if (socket !== current) return;
       failures = 0;
+      disarmOffline();
       lastSeen = now();
       armWatchdog();
       setState({ status: 'online' });
@@ -122,7 +137,8 @@ export function createWsClient(options: WsClientOptions) {
       clearTimeout(watchdog);
       if (!running) return;
       failures += 1;
-      setState({ status: failures >= OFFLINE_AFTER_FAILURES ? 'offline' : 'reconnecting' });
+      armOffline();
+      setState({ status: state.status === 'offline' ? 'offline' : 'reconnecting' });
       retryTimer = setTimeout(connect, backoffDelay(failures - 1, random));
     };
   };
@@ -161,6 +177,7 @@ export function createWsClient(options: WsClientOptions) {
       running = true;
       document.addEventListener('visibilitychange', onVisibility);
       window.addEventListener('online', wake);
+      armOffline();
       connect();
     },
     stop() {
@@ -169,6 +186,7 @@ export function createWsClient(options: WsClientOptions) {
       window.removeEventListener('online', wake);
       clearTimeout(retryTimer);
       clearTimeout(watchdog);
+      disarmOffline();
       const current = socket;
       socket = null;
       current?.close();

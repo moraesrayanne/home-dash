@@ -342,6 +342,14 @@
   background: var(--skeleton-bg);
   background-size: 200% 100%;
 }
+/*
+ * Last data shown without a connection: colors fade and the glass sinks into the background.
+ * Not done with opacity, which would take the text below 4.5:1 (theme/contrast.test.ts).
+ */
+@utility stale-data {
+  --glass-bg: var(--color-ink-a50);
+  filter: saturate(0.3);
+}
 @utility scroll-fade {
   mask-image: var(--scroll-fade);
 }

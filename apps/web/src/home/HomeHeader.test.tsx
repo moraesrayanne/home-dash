@@ -52,7 +52,11 @@ describe('clock', () => {
   it('is not an aria-live region', () => {
     at('2026-12-14T12:30:00Z');
     const { container } = render(<Header />);
-    expect(container.querySelector('[aria-live], [role="timer"], [role="status"]')).toBeNull();
+    expect(
+      container
+        .querySelector('[data-slot="clock"]')!
+        .querySelector('[aria-live], [role="timer"], [role="status"]'),
+    ).toBeNull();
   });
 });
 

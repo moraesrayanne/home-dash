@@ -27,6 +27,20 @@ O design não desenhou o aviso por cima da tela (RF-04); ele foi montado só com
 - **Acessibilidade:** duas regiões vivas sempre montadas; `role="alert"` para `error`, `role="status"` para o resto. Nível sempre tem ícone mais texto.
 - **Movimento reduzido:** sem a animação de entrada (e a regra global do `theme.css` zera o resto).
 
+## Estado da conexão (E2-06)
+
+Um aviso só, no cabeçalho de todas as abas (`ConnectionNotice`, em `apps/web/src/connection/`). O "reconectando" não foi desenhado: esta é a proposta, **a validar com a mantenedora**.
+
+| Tempo sem conexão | Cabeçalho | Conteúdo |
+| --- | --- | --- |
+| até 3 s | nada | normal |
+| de 3 a 15 s | `Chip` neutro, ícone `refresh`: "Reconectando ao servidor" | dados esmaecidos |
+| 15 s ou mais | `Chip` `danger`, ícone `wifi-off`: "Sem conexão, mostrando os últimos dados" | dados esmaecidos |
+
+- **Sem nenhum dado recebido**, o texto é "Sem conexão com o servidor", nada é esmaecido e cada cartão mostra o próprio estado (`InicioFull_SemInternet`).
+- **Esmaecido** é o utilitário `stale-data` do `theme.css`: tira a saturação e escurece o vidro. Não usa opacidade, porque os textos já estão no limite de 4,5:1 e 95% de opacidade bastaria para reprová-los. A barra de abas e o cabeçalho não mudam.
+- Uma tela não cria o próprio aviso de servidor fora do ar. Falha de **uma integração** (Google, Tuya) continua no cartão dela.
+
 ## Regras que valem para todos
 
 - **Alvo de toque de 56 px** (`--touch-target`): o desenho continua com 36 a 52 px; um pseudo-elemento invisível amplia a área clicável (`TOUCH_TARGET` em `cx.ts`).

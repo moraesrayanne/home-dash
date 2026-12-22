@@ -88,7 +88,7 @@ describe('Início screen', () => {
   it('no internet (InicioFull_SemInternet): every card shows its notice and the header a chip', async () => {
     const { container } = renderHome({ status: 'offline', messages: {} });
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('error'));
-    expect(screen.getByText('Sem conexão com a internet')).toBeInTheDocument();
+    expect(screen.getByText('Sem conexão com o servidor')).toBeInTheDocument();
     expect(screen.getByText('Agenda desconectada')).toBeInTheDocument();
     expect(container.querySelector('[data-mode="offline"]')).not.toBeNull();
     await expectNoA11yViolations(container);
@@ -117,7 +117,7 @@ describe('Início screen', () => {
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
     act(() => set({ status: 'reconnecting', messages: all }));
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
-    expect(screen.queryByText('Sem conexão com a internet')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument();
   });
 
   it('data arrives card by card', () => {

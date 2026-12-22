@@ -26,14 +26,15 @@ export function WsProvider({ children, client: given }: WsProviderProps) {
   return <WsContext.Provider value={client}>{children}</WsContext.Provider>;
 }
 
-function useClient(): WsClient {
+/** The connection itself, for whoever follows it outside of rendering. */
+export function useWsClient(): WsClient {
   const client = useContext(WsContext);
   if (client === null) throw new Error('useWs hooks need a <WsProvider>');
   return client;
 }
 
 export function useConnectionStatus(): ConnectionStatus {
-  const client = useClient();
+  const client = useWsClient();
   return useSyncExternalStore(client.subscribe, () => client.getState().status);
 }
 
@@ -41,7 +42,7 @@ export function useConnectionStatus(): ConnectionStatus {
 export function useLastMessage<T extends DataMessage['type']>(
   type: T,
 ): Extract<DataMessage, { type: T }> | undefined {
-  const client = useClient();
+  const client = useWsClient();
   return useSyncExternalStore(client.subscribe, () => client.getState().messages[type]) as
     Extract<DataMessage, { type: T }> | undefined;
 }
@@ -63,7 +64,7 @@ export function useOptionalWsState(): WsClientState | null {
 
 /** `ViewReporter` for `<App onViewChange>`: sends `view.changed` to the server. */
 export function useViewReporter(): ViewReporter {
-  const client = useClient();
+  const client = useWsClient();
   return useMemo(() => (view) => client.reportView(toWireView(view)), [client]);
 }
 
@@ -71,21 +72,4 @@ export function useViewReporter(): ViewReporter {
 export function useNoticeStream(onNotice: (notice: NoticePayload) => void): void {
   const client = useContext(WsContext);
   useEffect(() => client?.onNotice(onNotice), [client, onNotice]);
-}
-
-/**
- * Calls `onFailure` each time the socket drops or an attempt to connect fails. The browser does
- * not say why (a 401 on the handshake looks like a lost network), so the caller finds out.
- */
-export function useConnectionFailure(onFailure: () => void): void {
-  const client = useClient();
-  useEffect(
-    () =>
-      client.subscribe(() => {
-        const { status } = client.getState();
-        // While disconnected the client only notifies when an attempt fails.
-        if (status === 'reconnecting' || status === 'offline') onFailure();
-      }),
-    [client, onFailure],
-  );
 }

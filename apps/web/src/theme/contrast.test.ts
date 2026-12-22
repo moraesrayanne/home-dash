@@ -1,3 +1,5 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { colors } from './tokens.ts';
 
@@ -107,6 +109,42 @@ describe.each(Object.entries(backgrounds))('text over a fill (4.5:1) on %s', (_n
 describe.each(Object.entries(backgrounds))('non-text contrast (3:1) on %s', (_name, bg) => {
   it.each(['text-accent', 'star', 'danger-icon', 'success-icon'] as const)('%s', (token) => {
     expect(ratio(parse(colors[token]), bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// `stale-data` (theme.css) fades the last data while there is no connection. Same rule: 4.5:1.
+describe('last data without a connection (stale-data)', () => {
+  const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+  const rule = /@utility stale-data \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const s = Number(/filter: saturate\(([\d.]+)\);/.exec(rule)?.[1]);
+
+  // Matrix of the CSS filter `saturate()` (Filter Effects, 8.4).
+  const faded = ([r, g, b, a]: Rgba): Rgba => {
+    const gray = (1 - s) * (0.213 * r + 0.715 * g + 0.072 * b);
+    return [gray + s * r, gray + s * g, gray + s * b, a];
+  };
+
+  it('fades by color and by the glass, never by opacity', () => {
+    expect(s).toBeGreaterThan(0);
+    expect(rule).toContain('--glass-bg: var(--color-ink-a50)');
+    expect(rule).not.toContain('opacity');
+  });
+
+  const sunk = Object.entries({
+    base,
+    'glow-1 peak': over(parse(colors['bg-glow-1']), base),
+    'glow-2 peak': over(parse(colors['bg-glow-2']), base),
+    'glow-3 peak': over(parse(colors['bg-glow-3']), base),
+  }).map(([name, bg]) => [name, over(faded(parse(colors['ink-a50'])), bg)] as const);
+
+  it.each(sunk)('keeps every text readable on %s', (_name, bg) => {
+    for (const token of textTokens) {
+      expect(ratio(faded(parse(colors[token])), bg), token).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const [text, fill, name] of filledPairs) {
+      const filled = over(faded(parse(colors[fill])), bg);
+      expect(ratio(faded(parse(colors[text])), filled), name).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
