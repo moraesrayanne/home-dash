@@ -1,6 +1,7 @@
 import type { Task } from '@hd/shared';
 import { AppError } from '../../../app/errors.js';
 import type { TaskProvider } from '../ports.js';
+import { withAdded, withDone } from '../task-list.js';
 
 /** In-memory tasks seeded with synthetic items. State lives only as long as the instance. */
 export class FakeTaskProvider implements TaskProvider {
@@ -12,21 +13,18 @@ export class FakeTaskProvider implements TaskProvider {
   private nextId = 4;
 
   listTasks(): Promise<Task[]> {
-    const open = this.tasks.filter((t) => !t.done);
-    const done = this.tasks.filter((t) => t.done);
-    return Promise.resolve([...open, ...done].map((t) => ({ ...t })));
+    return Promise.resolve(this.tasks.map((t) => ({ ...t })));
   }
 
   addTask(title: string): Promise<Task> {
     const task: Task = { id: `fake-task-${this.nextId++}`, title, done: false };
-    this.tasks.push(task);
+    this.tasks = withAdded(this.tasks, task);
     return Promise.resolve({ ...task });
   }
 
   setDone(id: string, done: boolean): Promise<Task> {
+    this.tasks = withDone(this.tasks, id, done);
     const task = this.tasks.find((t) => t.id === id);
-    if (!task) return Promise.reject(new AppError('NOT_FOUND'));
-    task.done = done;
-    return Promise.resolve({ ...task });
+    return task ? Promise.resolve({ ...task }) : Promise.reject(new AppError('NOT_FOUND'));
   }
 }

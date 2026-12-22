@@ -31,6 +31,13 @@ export interface IntegrationSpec<T = unknown> {
   message: IntegrationMessageType;
   /** Fetches fresh data. `signal` aborts on timeout and on shutdown; ignoring it is allowed. */
   fetch(signal: AbortSignal): Promise<T>;
+  /**
+   * Turns what `fetch` brought into the value to keep and publish. Runs in the same step that
+   * publishes it, and only for a run that still counts (not after a timeout or a `restart`).
+   */
+  accept?(fetched: T): unknown;
+  /** The value was erased: the account changed or there is none. Whatever derives from it goes too. */
+  onForget?(): void;
   /** Time between the end of one run and the start of the next. A function follows the settings. */
   intervalMs: number | (() => number);
   /** When set, polls only while a tablet shows one of these screens (`view.changed`). */
@@ -228,6 +235,18 @@ export class IntegrationRunner {
     return this.running ? this.run(rt) : Promise.resolve();
   }
 
+  /**
+   * Replaces the value without fetching, here and in the cache, and publishes it: something was
+   * written to the provider. Its age and status stay. Does nothing before the first value.
+   */
+  update(key: string, data: unknown): void {
+    const rt = this.runtimes.get(key);
+    if (!rt) throw new Error(`unknown integration: ${key}`);
+    if (!this.running || rt.fetchedAt === null) return;
+    this.store(rt, data, rt.fetchedAt);
+    this.publish(rt);
+  }
+
   /** Hub hook: a tablet opened `view`; refresh what that screen shows, unless it just ran. */
   onViewChanged(view: View): void {
     if (!this.running) return;
@@ -302,7 +321,7 @@ export class IntegrationRunner {
       if (!current()) return;
       // Aborted after the value arrived but before this line: the value is not wanted anymore.
       abort.signal.throwIfAborted();
-      this.succeed(rt, data ?? null, started);
+      this.succeed(rt, (spec.accept ? spec.accept(data) : data) ?? null, started);
     } catch (err) {
       if (!current()) return;
       if (err instanceof NotConfiguredError) this.drop(rt, 'not_configured');
@@ -317,22 +336,26 @@ export class IntegrationRunner {
 
   private succeed(rt: Runtime, data: unknown, started: number): void {
     const fetchedAt = this.now();
-    rt.data = data;
-    rt.fetchedAt = fetchedAt;
     rt.failures = 0;
     rt.lastFailed = false;
     rt.cause = undefined;
+    this.store(rt, data, fetchedAt);
+    this.logger?.info(
+      { key: rt.spec.key, durationMs: fetchedAt - started, result: 'ok' },
+      'integration fetched',
+    );
+    this.publish(rt);
+  }
+
+  private store(rt: Runtime, data: unknown, fetchedAt: number): void {
+    rt.data = data;
+    rt.fetchedAt = fetchedAt;
     // A cache write error must not turn a good fetch into a failure.
     try {
       this.cache.set(rt.spec.key, data, fetchedAt);
     } catch (err) {
       this.logger?.warn({ key: rt.spec.key, errorName: errorName(err) }, 'cache write failed');
     }
-    this.logger?.info(
-      { key: rt.spec.key, durationMs: fetchedAt - started, result: 'ok' },
-      'integration fetched',
-    );
-    this.publish(rt);
   }
 
   private fail(rt: Runtime, err: unknown, started: number): void {
@@ -383,6 +406,7 @@ export class IntegrationRunner {
     } catch (err) {
       this.logger?.warn({ key: rt.spec.key, errorName: errorName(err) }, 'cache delete failed');
     }
+    rt.spec.onForget?.();
   }
 
   private publish(rt: Runtime): void {

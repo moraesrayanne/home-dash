@@ -1,0 +1,14 @@
+# Caddy behind another proxy of the same machine, which owns ports 80 and 443 and does the HTTPS
+# (compose.shared-proxy.yaml). Plain HTTP, reachable only through the Docker network they share.
+{
+	servers {
+		# The client address comes from the proxy in front, which is on a private Docker network.
+		trusted_proxies static private_ranges
+	}
+}
+
+import panel.caddy
+
+http://{$HD_DOMAIN:localhost} {
+	import panel
+}
