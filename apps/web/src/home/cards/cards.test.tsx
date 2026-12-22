@@ -2,35 +2,24 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '../../test/axe.js';
-import { CasaCard, SeuDiaCard, SpotifyCard } from './index.js';
-import type { CardProps, CardStatus } from './index.js';
+import { CasaCard, SpotifyCard } from './index.js';
+import type { CardProps } from './index.js';
 
 type Case = {
   name: string;
   Card: (props: CardProps) => React.JSX.Element;
   title: string;
-  counter: Partial<Record<CardStatus, string>>;
   empty: [title: string, description: string];
   error: [title: string, description: string];
   retry: string;
 };
 
-// Clima and Tarefas have real content and their own files, in their folders.
+// The cards with real content have their own test files, in their folders.
 const CASES: Case[] = [
-  {
-    name: 'Seu dia',
-    Card: SeuDiaCard,
-    title: 'Seu dia',
-    counter: { empty: 'Livre', error: '—' },
-    empty: ['Dia livre', 'Nenhum compromisso hoje. Aproveite para descansar.'],
-    error: ['Agenda desconectada', 'Não foi possível sincronizar com o Google Agenda.'],
-    retry: 'Reconectar',
-  },
   {
     name: 'Spotify',
     Card: SpotifyCard,
     title: 'Spotify',
-    counter: {},
     empty: ['Nada tocando', 'Toque algo no Spotify do celular ou do PC e aparece aqui.'],
     error: [
       'Spotify desconectado',
@@ -42,7 +31,6 @@ const CASES: Case[] = [
     name: 'Sua casa',
     Card: CasaCard,
     title: 'Sua casa',
-    counter: {},
     empty: ['Nenhum dispositivo', 'Adicione lâmpadas e tomadas para controlar a casa daqui.'],
     error: ['Casa indisponível', 'Não foi possível falar com os dispositivos agora.'],
     retry: 'Tentar reconectar',
@@ -66,7 +54,6 @@ describe.each(CASES)('card $name', (c) => {
     const { container } = render(<c.Card status="empty" />);
     expect(within(region()).getByRole('heading', { name: c.empty[0] })).toBeInTheDocument();
     expect(within(region()).getByText(c.empty[1])).toBeInTheDocument();
-    if (c.counter.empty) expect(within(region()).getByText(c.counter.empty)).toBeInTheDocument();
     expect(region()).not.toHaveAttribute('aria-busy');
     await expectNoA11yViolations(container);
   });
@@ -77,7 +64,6 @@ describe.each(CASES)('card $name', (c) => {
     expect(notice).toHaveTextContent(c.error[0]);
     expect(notice).toHaveTextContent(c.error[1]);
     expect(within(region()).queryByRole('button')).not.toBeInTheDocument();
-    if (c.counter.error) expect(within(region()).getByText(c.counter.error)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

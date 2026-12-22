@@ -21,7 +21,8 @@ type CardShellProps = {
   skeleton: ReactNode;
   // The empty state of the design, or the card's own content when it has a question to ask.
   empty: (CardCopy & { icon?: IconName | undefined; action?: ReactNode }) | { content: ReactNode };
-  error: CardCopy;
+  // The discreet notice, or the card's own drawing of the failure.
+  error: CardCopy | { content: ReactNode };
   onRetry?: (() => void) | undefined;
   retryLabel?: string;
   // Content of the `ready` state.
@@ -96,7 +97,9 @@ export function CardShell({
             headingAs="h3"
           />
         )}
-        {status === 'error' ? (
+        {status !== 'error' ? null : 'content' in error ? (
+          error.content
+        ) : (
           <InlineAlert
             title={error.title}
             {...(error.description ? { description: error.description } : {})}
@@ -110,7 +113,7 @@ export function CardShell({
                 }
               : {})}
           />
-        ) : null}
+        )}
         {status === 'ready' ? children : null}
       </div>
     </GlassCard>

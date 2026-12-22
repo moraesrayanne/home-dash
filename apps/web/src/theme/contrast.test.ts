@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { barColor } from '../home/cards/seu-dia/event-color.ts';
 import { colors } from './tokens.ts';
 
 type Rgba = [number, number, number, number];
@@ -134,6 +135,27 @@ describe.each(Object.entries(backgrounds))('task box border (3:1) on %s', (_name
   });
 });
 
+// Bar of an event, in the colour of its calendar in Google, which can be any.
+describe('calendar colours', () => {
+  const worst = Object.values(backgrounds);
+  // The palette of Google Calendar, and the extremes.
+  const google =
+    '#795548 #e67c73 #d50000 #f4511e #ef6c00 #f09300 #009688 #0b8043 #7cb342 #c0ca33 #e4c441 #f6bf26 #33b679 #039be5 #4285f4 #3f51b5 #7986cb #b39ddb #616161 #a79b8e #ad1457 #d81b60 #8e24aa #9e69af #000000 #0000ff #ffffff';
+
+  it.each(google.split(' '))('%s stands out from the card (3:1)', (hex) => {
+    for (const bg of worst) {
+      expect(ratio(parse(barColor(hex)), bg)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it.each(['cat-work', 'cat-health', 'cat-personal', 'cat-family'] as const)(
+    '%s of the design does not change',
+    (token) => {
+      expect(parse(barColor(colors[token]))).toEqual(parse(colors[token]));
+    },
+  );
+});
+
 // `stale-data` (theme.css) fades the last data while there is no connection. Same rule: 4.5:1.
 describe('last data without a connection (stale-data)', () => {
   const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
@@ -196,18 +218,16 @@ describe('weather card', () => {
 });
 
 describe('other pairs', () => {
-  // Known gap (docs/quality.md): white text on the light end of the hero gradient reaches about
-  // 4:1. The text is already white, so the fix is to darken `hero-from`, a design decision.
-  // When it is fixed this test turns red: replace `it.fails` with `it`.
-  it.fails('text-on-accent on the hero gradient start', () => {
-    const hero = over(parse(colors['hero-from']), base);
-    expect(ratio(parse(colors['text-on-accent']), hero)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('text-on-accent on the hero gradient end', () => {
-    const hero = over(parse(colors['hero-to']), base);
-    expect(ratio(parse(colors['text-on-accent']), hero)).toBeGreaterThanOrEqual(4.5);
-  });
+  // The highlight of Seu dia. The start is darker than in the design, which reached about 4:1.
+  it.each(Object.entries(backgrounds))(
+    'text-on-accent on the hero gradient, on %s',
+    (_name, bg) => {
+      for (const end of ['hero-from', 'hero-to'] as const) {
+        const hero = over(parse(colors[end]), bg);
+        expect(ratio(parse(colors['text-on-accent']), hero), end).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 
   it('text-on-white on the white play button', () => {
     expect(ratio(parse(colors['text-on-white']), [255, 255, 255, 1])).toBeGreaterThanOrEqual(4.5);

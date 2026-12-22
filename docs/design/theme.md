@@ -49,7 +49,7 @@ Valores ajustados em relação ao design original (a razão é a medida no pico 
 | `success-text` | `#A8F0CB` | `#CEF7E2` | acima de 4,5:1; 4,6:1 sobre `success-fill-16` |
 
 > [!NOTE]
-> Na E2-08 a medição passou a incluir o texto sobre os preenchimentos de estado (chip, alerta, botão), que clareiam o fundo. `warn` (que estava em `#F7CD8F`) e `success-text` ficavam em 3,9:1 e 4,0:1 no pico do brilho e foram clareados, pela mesma regra da opção B. O início do degradê do hero (`hero-from`) continua abaixo do mínimo: veja as pendências em [`quality.md`](../quality.md).
+> Na E2-08 a medição passou a incluir o texto sobre os preenchimentos de estado (chip, alerta, botão), que clareiam o fundo. `warn` (que estava em `#F7CD8F`) e `success-text` ficavam em 3,9:1 e 4,0:1 no pico do brilho e foram clareados, pela mesma regra da opção B. O início do degradê do hero (`hero-from`) foi escurecido na E6-04.
 
 Regras que ficam:
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useHasWeather } from '../weather/index.js';
-import { useOptionalWsState, type WsClientState } from '../ws/index.js';
+import { latestState, useOptionalWsState, type WsClientState } from '../ws/index.js';
 
 /** A drop shorter than this shows nothing, so a blink of the network does not blink the screen. */
 export const RECONNECTING_NOTICE_AFTER_MS = 3_000;
@@ -9,18 +9,21 @@ const WITHOUT_DATA = new Set([
   'snapshot',
   'settings.updated',
   'connections.updated',
-  // Until E6-04 draws it.
+  // Looked at by its content.
   'calendar.updated',
 ]);
 
+const carriesData = (state: unknown): boolean =>
+  typeof state === 'object' && state !== null && 'data' in state && Boolean(state.data);
+
 /**
  * Whether some screen has data to keep, besides the weather. The screens draw the messages of each
- * module (see `useHomeState`) and the tasks of the snapshot; the rest of the snapshot, the settings
+ * module (see `useHomeState`) and the calendar and tasks of the snapshot; the rest of the snapshot, the settings
  * and the connected accounts do not put anything on them.
  */
 function hasData(messages: WsClientState['messages']): boolean {
-  const tasks = messages.snapshot?.payload['tasks'];
-  if (typeof tasks === 'object' && tasks !== null && 'data' in tasks && tasks.data) return true;
+  if (carriesData(messages.snapshot?.payload['tasks'])) return true;
+  if (carriesData(latestState(messages, 'calendar.updated', 'calendar'))) return true;
   return Object.keys(messages).some((type) => !WITHOUT_DATA.has(type));
 }
 

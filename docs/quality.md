@@ -54,7 +54,7 @@ Roteiro, com `yarn dev` e a janela em 1280x800:
 
 ## Pendências conhecidas
 
-- **Degradê do hero:** texto branco sobre o início do degradê (`hero-from`) fica perto de 4:1. O texto já é branco, então a saída é escurecer o fundo; `rgb(58 117 221 / 0.92)` chega a 4,5:1. É decisão de design da mantenedora, a tomar antes do cartão de evento. O `contrast.test.ts` registra a falha esperada.
+Nenhuma no momento.
 
 ### Resolvidas
 
@@ -64,8 +64,13 @@ Encontradas na auditoria de 2026-12-22, cujo registro abaixo continua como foi m
 - **Carregamento do Início** ([#150](https://github.com/moraesrayanne/home-dash/issues/150)): com movimento reduzido, cada cartão mostra "Carregando" no lugar do contador.
 - **Tela "Sem conexão com o servidor"** ([#151](https://github.com/moraesrayanne/home-dash/issues/151)): tem `h1` e é anunciada. "Abrindo o painel" também ganhou `h1`.
 - **Título da página** ([#152](https://github.com/moraesrayanne/home-dash/issues/152)): um por tela, como "Agenda · Central Inteligente".
+- **Degradê do hero** (E6-04): o início passou de `rgb(63 127 240 / 0.92)` para `rgb(58 117 221 / 0.92)`, e o texto branco foi de 4:1 para 4,5:1 ou mais. Falta a validação visual da mantenedora.
 
 ## Auditorias
+
+### 2026-12-22 (E6-04): contraste do cartão Seu dia
+
+Medido por pixel em 1280x800, nas prévias `dia-muitos` e `dia-sobrepostos`, contra o ponto mais claro do fundo em volta: texto branco no destaque, 4,6:1; texto secundário na lista, 5,0:1; barras de cor, de 4,3:1 a 7,1:1. As cores do Google Agenda são conferidas em `contrast.test.ts`.
 
 ### 2026-12-22 (E5-03): Configurações
 
