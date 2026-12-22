@@ -35,5 +35,7 @@ O `-k` é necessário porque, com `localhost`, o Caddy usa um certificado local 
 - Só o Caddy publica portas (80 e 443). O `server` escuta na rede interna do Compose, porta 3000.
 - O `server` roda sem privilégios (usuário `node`), com sistema de arquivos somente leitura; só `/data` (volume `data`, para SQLite e fotos) e `/tmp` aceitam escrita.
 - Limites: `server` 1 CPU e 512 MB; `caddy` 0,5 CPU e 128 MB. Logs: até 30 MB por contêiner.
+- Memória do `server` medida no CI em 2026-12-22: pico de 104 MB antes das fotos e de 349 MB no pior caso (PNG entrelaçado de 24 megapixels e 16 bits), sem processo encerrado por falta de memória. O pico inclui o cache de arquivos. Falta medir na VPS.
+- A imagem do `server` ocupa 501 MB em disco.
 - A imagem do `server` é construída por `apps/server/Dockerfile` (contexto na raiz do repositório). Nenhum segredo entra na imagem: variáveis vêm de `deploy/.env` (ignorado pelo Git).
 - As imagens de base são fixadas por versão e digest; o Dependabot propõe as atualizações.
