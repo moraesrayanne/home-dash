@@ -37,30 +37,49 @@ function ratio(a: Rgba, b: Rgba): number {
 }
 
 // axe cannot compute color-contrast in jsdom (no layout, no gradients), so the
-// contrast rule is checked here, on the tokens. The surface is the lightest
-// base of the screen (bottom of the gradient) under a glass card. The glow
-// peaks of the background are lighter and are NOT covered: see docs/design/theme.md.
-const surface = over(parse(colors['white-a07']), parse(colors['bg-bottom']));
+// contrast rule is checked here, on the tokens. Two backgrounds are measured,
+// both under a glass card (white-a07): the lightest base of the screen (bottom
+// of the gradient) and the peak of each background glow (glow color composed on
+// the bottom of the gradient, which is the lightest part of the base). The
+// decorative blobs are blurred and stacked over the glows; they are not a
+// background the design places text on, so they are not measured (see docs/design/theme.md).
+const glass = parse(colors['white-a07']);
+const base = parse(colors['bg-bottom']);
 
-describe('text contrast (WCAG AA, 4.5:1) on the base glass surface', () => {
-  it.each([
-    'text-primary',
-    'text-secondary',
-    'text-soft',
-    'text-chip',
-    'text-nav',
-    'text-accent',
-    'danger-text',
-    'danger-text-soft',
-    'success-text',
-    'warn',
-    'info-icon',
-  ] as const)('%s', (token) => {
-    expect(ratio(parse(colors[token]), surface)).toBeGreaterThanOrEqual(4.5);
+const backgrounds = {
+  'base surface': over(glass, base),
+  'glow-1 peak': over(glass, over(parse(colors['bg-glow-1']), base)),
+  'glow-2 peak': over(glass, over(parse(colors['bg-glow-2']), base)),
+  'glow-3 peak': over(glass, over(parse(colors['bg-glow-3']), base)),
+} as const;
+
+// Body text and informative text: WCAG AA, 4.5:1. The design has no "large text"
+// exemption for these tokens, and info-icon is also used as small text/icon, so
+// it is measured at 4.5:1 too (stricter than the 3:1 allowed for icons).
+const textTokens = [
+  'text-primary',
+  'text-secondary',
+  'text-soft',
+  'text-chip',
+  'text-nav',
+  'text-accent',
+  'danger-text',
+  'danger-text-soft',
+  'success-text',
+  'warn',
+  'warn-icon',
+  'info-icon',
+] as const;
+
+describe.each(Object.entries(backgrounds))('text contrast (WCAG AA, 4.5:1) on %s', (_name, bg) => {
+  it.each(textTokens)('%s', (token) => {
+    expect(ratio(parse(colors[token]), bg)).toBeGreaterThanOrEqual(4.5);
   });
+});
 
+describe('other pairs', () => {
   it('text-on-accent on the hero gradient end', () => {
-    const hero = over(parse(colors['hero-to']), parse(colors['bg-bottom']));
+    const hero = over(parse(colors['hero-to']), base);
     expect(ratio(parse(colors['text-on-accent']), hero)).toBeGreaterThanOrEqual(4.5);
   });
 

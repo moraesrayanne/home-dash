@@ -28,7 +28,27 @@ Como os tokens de [`tokens.md`](tokens.md) chegam ao código do `apps/web`.
 
 ## Contraste
 
-O `axe` não calcula contraste no jsdom, então `contrast.test.ts` mede a razão WCAG dos tokens de texto sobre a superfície base (fundo `bg-bottom` com vidro). Todos passam de 4,5:1 ali.
+O `axe` não calcula contraste no jsdom, então `contrast.test.ts` mede a razão WCAG dos tokens de texto (4,5:1) sobre quatro fundos, todos sob o vidro dos cartões: a superfície base (`bg-bottom`) e o pico de cada brilho do fundo (`bg-glow-1`, `bg-glow-2` e `bg-glow-3`, compostos sobre `bg-bottom`). O pico de `bg-glow-1`, onde fica o cartão Seu dia, é o pior caso (cerca de `#2d5aa0` com o vidro).
 
-> [!WARNING]
-> Nos picos dos brilhos do fundo (por exemplo o centro de `bg-glow-1`, onde fica o cartão Seu dia) o fundo é mais claro e `text-secondary`, `text-nav`, `text-accent`, `warn` e `info-icon` caem para cerca de 3:1 a 3,7:1; `text-chip` e `danger-text` ficam em 4,4:1. É um limite do desenho, não do código; decisão em aberto com a mantenedora.
+> [!NOTE]
+> Decisão da mantenedora em 2026-12-22 (opção B): clarear os textos e manter o brilho do fundo. Com os valores originais, `text-secondary`, `text-nav`, `text-accent`, `warn` e `info-icon` ficavam entre 2,8:1 e 3,7:1 no pico do brilho, e `text-chip` e `danger-text` em 4,4:1.
+
+Valores ajustados em relação ao design original (a razão é a medida no pico de `bg-glow-1`):
+
+| Token | Antes | Depois | Razão no pico |
+| --- | --- | --- | --- |
+| `text-secondary` | `#9FB0C8` | `#C8D4E6` | 4,5:1 |
+| `text-nav` | `#A9BAD2` | `#D0DBEB` | 4,9:1 |
+| `text-accent` | `#6AA7FF` | `#B9D5FF` | 4,6:1 |
+| `warn` | `#F0B35F` | `#F7CD8F` | 4,6:1 |
+| `warn-icon` | `#F5C47A` | `#FAD69F` | acima de 4,5:1 |
+| `info-icon` | `#8DB8FF` | `#BCD5FF` | 4,6:1 |
+| `text-chip` | `#BBD3F7` | `#D2E3FB` | 5,2:1 |
+| `danger-text` | `#FFC0C0` | `#FFD6D6` | 5,1:1 |
+| `danger-text-soft` | `#FFD0D0` | `#FFDCDC` | acima de 5,1:1 (mantém-se mais claro que `danger-text`) |
+
+Regras que ficam:
+
+- Todos os tokens de texto, inclusive `info-icon` e `warn-icon`, são medidos em 4,5:1 (mais rígido que os 3:1 permitidos a ícones), porque o design os usa também junto de texto pequeno.
+- Os blobs decorativos (`bg-blob-1` a `bg-blob-4`) são borrados (64 px) e se empilham sobre os brilhos; não são um fundo sobre o qual o design coloque texto e não são medidos. Se uma tela puser texto sobre um blob, clarear mais o texto ou reduzir o blob, e perguntar à mantenedora.
+- `cat-health` (`#F0B35F`) é cor de categoria (ponto/marcador), não de texto, e não mudou.

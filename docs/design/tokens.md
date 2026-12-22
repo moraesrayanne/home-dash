@@ -49,11 +49,11 @@ border: 1px solid rgba(255,255,255,.12);
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `text-primary` | `#F2F5FA` | Títulos, nomes, valores |
-| `text-secondary` | `#9FB0C8` | Legendas, eyebrows, horários, descrições |
+| `text-secondary` | `#C8D4E6` | Legendas, eyebrows, horários, descrições |
 | `text-soft` | `#C9D6EA` | Eyebrow do cabeçalho, nome do serviço, textos de ajuda |
-| `text-chip` | `#BBD3F7` | Chips; eyebrow do cartão Spotify; ícone de calendário |
-| `text-nav` | `#A9BAD2` | Itens de navegação inativos; ícone de configurações |
-| `text-accent` | `#6AA7FF` | Linha de dispositivo do Spotify; botões ativos (aleatório/repetir) |
+| `text-chip` | `#D2E3FB` | Chips; eyebrow do cartão Spotify; ícone de calendário |
+| `text-nav` | `#D0DBEB` | Itens de navegação inativos; ícone de configurações |
+| `text-accent` | `#B9D5FF` | Linha de dispositivo do Spotify; botões ativos (aleatório/repetir) |
 | `text-on-accent` | `#FFFFFF` | Texto sobre azul (hero, item ativo da navegação) |
 | `text-on-white` | `#0A1A3A` | Ícone sobre o botão play branco |
 
@@ -72,12 +72,12 @@ border: 1px solid rgba(255,255,255,.12);
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `star` | `#F4D58A` | Estrela de favorito; chip "Cena" |
-| `warn` | `#F0B35F` | Categoria Saúde; destaque de dia todo/feriado |
+| `warn` | `#F7CD8F` | Categoria Saúde; destaque de dia todo/feriado |
 | `warn-fill` / `warn-border` | `rgba(240,179,95,.14)` / `rgba(240,179,95,.30)` | Aviso de dia todo |
-| `warn-icon` | `#F5C47A` | Ícone do aviso de dia todo |
+| `warn-icon` | `#FAD69F` | Ícone do aviso de dia todo |
 | `danger` | `#FF7A7A` | Ponto "Offline"; selo de dispositivo sem conexão |
-| `danger-text` | `#FFC0C0` | Texto de chips e alertas de erro |
-| `danger-text-soft` | `#FFD0D0` | Texto do banner "Não foi possível desligar" |
+| `danger-text` | `#FFD6D6` | Texto de chips e alertas de erro |
+| `danger-text-soft` | `#FFDCDC` | Texto do banner "Não foi possível desligar" |
 | `danger-icon` | `#FFB0B0` | Ícones de alerta e de sem conexão |
 | `danger-fill-14` | `rgba(255,122,122,.14)` | Banner de comando falhou |
 | `danger-fill-16` | `rgba(255,122,122,.16)` | Chip "Sem conexão com a internet" |
@@ -90,7 +90,7 @@ border: 1px solid rgba(255,255,255,.12);
 | `success-fill-12` / `-16` | `rgba(94,224,160,.12 / .16)` | Aniversário de hoje; círculo "Tudo feito por hoje" |
 | `success-border-30` / `-35` | `rgba(94,224,160,.30 / .35)` | Bordas correspondentes |
 | `muted-dot` | `#7C8FAD` | Ponto "Tudo desligado"; lâmpada desligada |
-| `info-icon` | `#8DB8FF` | Ícone de dispositivo em lista |
+| `info-icon` | `#BCD5FF` | Ícone de dispositivo em lista |
 
 ### Categorias de evento (barra lateral)
 
