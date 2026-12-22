@@ -1,17 +1,11 @@
-import type { Weather, WeatherCondition } from '@hd/shared';
+import { roundPosition, type Position, type Weather, type WeatherCondition } from '@hd/shared';
 import { z } from 'zod';
-import { NotConfiguredError } from '../../../core/index.js';
 import type { WeatherProvider } from '../ports.js';
 import { conditionFromWmo } from '../wmo.js';
 
 const ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
 const HOUR_S = 3600;
 const HOURS = 12;
-
-const LocationSchema = z.object({
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-});
 
 /** With `timeformat=unixtime` every time is in seconds, UTC. */
 const unixSeconds = z.number().int().nonnegative();
@@ -54,8 +48,6 @@ export class OpenMeteoError extends Error {
 }
 
 export interface OpenMeteoOptions {
-  /** Read on every fetch, so a new location needs no restart. */
-  location: () => { latitude: number | null; longitude: number | null };
   /** Told about a code outside the WMO table; the reading is shown as cloudy. */
   onUnknownCode?: (code: number) => void;
   fetch?: typeof globalThis.fetch;
@@ -67,16 +59,13 @@ export class OpenMeteoProvider implements WeatherProvider {
   private readonly fetch: typeof globalThis.fetch;
   private readonly now: () => Date;
 
-  constructor(private readonly options: OpenMeteoOptions) {
+  constructor(private readonly options: OpenMeteoOptions = {}) {
     this.fetch = options.fetch ?? globalThis.fetch;
     this.now = options.now ?? (() => new Date());
   }
 
-  async getWeather(signal?: AbortSignal): Promise<Weather> {
-    const location = LocationSchema.safeParse(this.options.location());
-    if (!location.success) throw new NotConfiguredError('no valid location for the weather');
-
-    const response = await this.fetch(buildUrl(location.data), {
+  async getWeather(position: Position, signal?: AbortSignal): Promise<Weather> {
+    const response = await this.fetch(buildUrl(position), {
       // A redirect would hand the location to another host.
       redirect: 'error',
       ...(signal ? { signal } : {}),
@@ -159,7 +148,8 @@ export class OpenMeteoProvider implements WeatherProvider {
 
 const iso = (seconds: number): string => new Date(seconds * 1000).toISOString();
 
-function buildUrl({ latitude, longitude }: { latitude: number; longitude: number }): string {
+function buildUrl(position: Position): string {
+  const { latitude, longitude } = roundPosition(position);
   const params = new URLSearchParams({
     // Two decimals are about 1 km: enough for a forecast without giving away an address.
     latitude: latitude.toFixed(2),

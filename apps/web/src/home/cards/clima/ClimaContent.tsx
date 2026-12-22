@@ -14,9 +14,9 @@ const degrees = (value: number) => `${formatNumber(value)}°`;
 
 type Props = { data: ClimaData; mode?: HomeMode | undefined; className?: string | undefined };
 
-// The weather itself (DS_08). It draws its own frame, not `CardShell`: the first line is the place,
-// with no visible title, and the glass changes with the condition.
-export function ClimaContent({ data: { weather, stale, city }, mode, className }: Props) {
+// The weather itself (DS_08). It draws its own frame, not `CardShell`: the first line stands for
+// the place, with no visible title, and the glass changes with the condition.
+export function ClimaContent({ data: { weather, stale, simulated }, mode, className }: Props) {
   const now = useNow();
   const { current, today } = weather;
   const look = weatherLook(current);
@@ -39,9 +39,9 @@ export function ClimaContent({ data: { weather, stale, city }, mode, className }
         <h2 className="text-body-lg-strong m-0 flex min-w-0 items-center gap-6">
           <PinIcon />
           <span className="sr-only">Clima: </span>
-          <span className="truncate">{city ?? 'Sua localização'}</span>
+          <span className="truncate">Sua localização</span>
         </h2>
-        <WeatherCredit />
+        <WeatherCredit simulated={simulated} />
       </div>
 
       <div className="flex items-start justify-between">

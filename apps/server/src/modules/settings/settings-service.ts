@@ -19,8 +19,8 @@ const fieldsOf = (group: Group): Record<string, z.ZodType> =>
 const ALL_KEYS: string[] = GROUPS.flatMap((g) => Object.keys(fieldsOf(g)).map((n) => keyOf(g, n)));
 
 export interface SettingsServiceOptions {
-  /** Called after a successful change with the new settings (E1-09 broadcasts them) and the old ones. */
-  onChange?: (settings: Settings, previous: Settings) => void;
+  /** Called after a successful change with the new settings (E1-09 broadcasts them). */
+  onChange?: (settings: Settings) => void;
 }
 
 /**
@@ -64,7 +64,6 @@ export class SettingsService {
 
   /** Saves the given values (already validated by `SettingsPatchSchema`) and returns all settings. */
   update(patch: SettingsPatch): Settings {
-    const previous = this.get();
     this.db.transaction((tx) => {
       for (const group of GROUPS) {
         const values = patch[group] as Record<string, unknown> | undefined;
@@ -80,7 +79,7 @@ export class SettingsService {
       }
     });
     const current = this.get();
-    this.options.onChange?.(current, previous);
+    this.options.onChange?.(current);
     return current;
   }
 

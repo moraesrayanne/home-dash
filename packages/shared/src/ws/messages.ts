@@ -63,7 +63,6 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('snapshot', z.record(z.string(), z.unknown())),
   envelope('calendar.updated', data),
   envelope('tasks.updated', data),
-  envelope('weather.updated', data),
   envelope('device.updated', DevicesStateSchema),
   envelope('player.updated', data),
   envelope('pc.metrics', data),

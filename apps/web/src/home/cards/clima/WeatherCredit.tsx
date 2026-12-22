@@ -13,9 +13,15 @@ function isTouch({ nativeEvent }: MouseEvent): boolean {
   return window.matchMedia?.('(pointer: coarse)').matches ?? false;
 }
 
-/** Credit that the license of the data asks for (CC BY 4.0): a real link, next to the data. */
-export function WeatherCredit() {
+/**
+ * Credit that the license of the data asks for (CC BY 4.0): a real link, next to the data.
+ * Invented data is not from Open-Meteo, so there is nobody to credit.
+ */
+export function WeatherCredit({ simulated }: { simulated: boolean }) {
   const notify = useNotify();
+  if (simulated) {
+    return <span className="text-meta-sm text-text-on-accent shrink-0">Dados simulados</span>;
+  }
   return (
     <a
       href="https://open-meteo.com/"

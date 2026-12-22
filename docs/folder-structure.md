@@ -32,6 +32,7 @@ src/
 ├── ws/            envelope { type, payload, ts } e a união de mensagens (servidor ↔ tablet ↔ agente)
 ├── domain/        CalendarEvent, Task, Weather, Device, Scene, NowPlaying, PcMetrics, Photo
 ├── errors/        formato único de erro da API
+├── weather/       pedido e resposta do clima de um lugar (`POST /api/weather`)
 └── settings/      esquema de cada chave de configuração
 ```
 

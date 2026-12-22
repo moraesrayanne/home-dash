@@ -40,7 +40,7 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 | --- | --- | --- | --- |
 | Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Últimos 14 dias de eventos |
 | Google Tasks | OAuth (mesmo login) | A cada 2 min; ao marcar uma tarefa, grava na hora | Lista atual |
-| Open-Meteo (clima) | Sem chave | A cada 15 min e ao mudar a localização | Clima atual, máxima, mínima, sol e 12 h a partir da hora atual |
+| Open-Meteo (clima) | Sem chave | Quando um aparelho pede, no máximo a cada 15 min por lugar | Clima atual, máxima, mínima, sol e 12 h a partir da hora atual |
 | Spotify | OAuth, modo Development | Consulta a cada ~3 s enquanto o Spotify toca e o Início está visível | Última música |
 | Tuya (lâmpadas, tomadas) | Chaves do projeto Tuya Cloud | Consulta a cada ~10 s com a tela Casa aberta; comando enviado na hora | Estado de cada dispositivo |
 | Ar-condicionado (ConnectLife) | Conta ConnectLife | Igual à Tuya, após o teste do aparelho | Estado do aparelho |
@@ -49,12 +49,14 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 
 Clima (Open-Meteo):
 
-- **Localização:** vem de `settings.weather` e não tem valor padrão. Sem ela, o servidor não consulta a API e publica `status: error` com `cause: not_configured`. Ela vem do aparelho em que a mantenedora ligou essa opção (o tablet), inclusive em viagem; os outros nunca pedem permissão nem enviam nada.
-- **Envio pelo aparelho:** o web confere a posição ao abrir, ao voltar a internet ou a visibilidade e a cada hora, arredonda para duas casas e só grava se ela mudou 5 km ou mais, limpando o nome da cidade. No navegador fica guardada só a escolha de ligar, nunca a posição.
-- **Mudança de localização:** o valor anterior é descartado na hora, também do cache (`cause: source_changed`), para a tela nunca mostrar o clima de outra cidade.
-- **Privacidade:** a requisição leva só as coordenadas, arredondadas para duas casas (cerca de 1 km), e elas não vão para o log.
+- **Um clima por aparelho (E8-04):** cada aparelho pede o clima de onde ele está, em `POST /api/weather`, com a sessão. A posição vai no corpo, nunca no endereço, que fica em logs. Por isso o clima não passa pelo WebSocket nem pelo `IntegrationRunner`, que publicam o mesmo valor para todos. A resposta tem o formato de estado das integrações (`status`, `data`, `fetchedAt`, `cause`) mais `simulated` e `refreshInMs`, que diz quando vale a pena perguntar de novo.
+- **No servidor:** um valor por lugar (posição arredondada), guardado pelo intervalo de `intervals.weatherSeconds`. Pedidos simultâneos do mesmo lugar dividem uma consulta. São no máximo 20 lugares (sai o usado há mais tempo) e 300 consultas por hora (`rate_limited`). Com a API fora do ar, volta o último valor daquele lugar, como `stale`, e a próxima tentativa espera 1 min, dobrando até 5. Tudo só em memória: reiniciar o servidor custa uma consulta por lugar, e nenhuma posição vai para o banco.
+- **No aparelho:** com o Início aberto, o web pergunta primeiro sem posição. Um servidor simulado já responde com o clima falso, e a localização nem é pedida. Um servidor real responde `not_configured`, e aí o navegador pede a permissão, uma vez. Depois ele repete no intervalo e ao voltar a internet ou a visibilidade. Se a permissão foi negada, só o botão do cartão pergunta de novo. A localização do navegador exige HTTPS (ou `localhost`).
+- **O que fica no aparelho:** a última posição, arredondada, ou a recusa, no `localStorage` (`hd.device-location`). Antes a regra era nunca guardar a posição; ela mudou para que uma falha momentânea do GPS não deixe o cartão vazio. Negar a permissão apaga a posição.
+- **Mudança de lugar:** a 5 km ou mais, o clima anterior sai da tela antes de o novo ser pedido. Abaixo disso é o mesmo lugar, para a oscilação do GPS não fazer o cartão recarregar.
+- **Privacidade:** as coordenadas são arredondadas para duas casas (cerca de 1 km) no aparelho e de novo no servidor. A requisição à Open-Meteo leva só elas, e elas não vão para o log.
 - **Condição e variação:** o servidor publica a condição do céu. Calor, noite e noite com chuva são derivados da temperatura e do sol por `weatherLook`, em `shared`.
-- **Termos:** uso gratuito não comercial, com um link de crédito para o Open-Meteo onde os dados aparecem.
+- **Termos:** uso gratuito não comercial, com um link de crédito para o Open-Meteo onde os dados aparecem. No modo simulado os dados são inventados, e o cartão diz "Dados simulados" no lugar do crédito.
 
 ## Mensagens do WebSocket
 
@@ -63,7 +65,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | Direção | `type` | Conteúdo |
 | --- | --- | --- |
 | Servidor → tablet | `snapshot` | Estado completo de todos os módulos, enviado ao conectar |
-| Servidor → tablet | `calendar.updated`, `tasks.updated`, `weather.updated` | Módulo atualizado |
+| Servidor → tablet | `calendar.updated`, `tasks.updated` | Módulo atualizado |
 | Servidor → tablet | `device.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com a lista completa de dispositivos em `data`; o tablet guarda só a última mensagem de cada tipo |
 | Servidor → tablet | `player.updated` | Música, progresso e estado do Spotify |
 | Servidor → tablet | `pc.metrics`, `pc.status` | Leitura do PC (só com a tela PC aberta) e online/offline |
@@ -85,7 +87,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | `cache` | `key`, `payload` (JSON), `fetched_at` | Última resposta de cada integração |
 | `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON: lista) | Catálogo de dispositivos e o que cada um aceita |
 | `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo; criadas uma vez, por migração, sem ações |
-| `settings` | `key`, `value` | Cidade, limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos |
+| `settings` | `key`, `value` | Limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos |
 | `photos` | `id`, `filename`, `added_at`, `width`, `height`, `content_hash` (único) | Fotos enviadas pela página de upload |
 | `metrics_history` | `ts`, `cpu`, `gpu`, `ram`, `cpu_temp`, `gpu_temp` | Gráficos da tela PC; mantém só as últimas horas |
 | `sessions` | `id`, `device_label`, `created_at`, `last_seen` | Logins ativos (tablet, celular) |

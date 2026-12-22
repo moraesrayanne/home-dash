@@ -15,9 +15,8 @@ export type IntegrationStatus = z.infer<typeof IntegrationStatusSchema>;
 
 /**
  * Short reason codes. Never the provider's own error text, which may carry response data.
- * Two of them come with `error` and no data although nothing failed: `not_configured` (a setting
- * is missing, such as the location) and `source_changed` (the old value was dropped because it
- * belonged to another source, such as the previous city, and the first fetch is on its way).
+ * `not_configured` comes with `error` and no data although nothing failed: a setting is missing.
+ * `rate_limited` is our own limit of calls to a provider, not an answer from it.
  */
 export const INTEGRATION_CAUSES = [
   'timeout',
@@ -25,7 +24,7 @@ export const INTEGRATION_CAUSES = [
   'circuit_open',
   'expired',
   'not_configured',
-  'source_changed',
+  'rate_limited',
 ] as const;
 export const IntegrationCauseSchema = z.enum(INTEGRATION_CAUSES);
 export type IntegrationCause = z.infer<typeof IntegrationCauseSchema>;

@@ -6,3 +6,4 @@ export * from './domain/index.js';
 export * from './auth/index.js';
 export * from './settings/index.js';
 export * from './connections/index.js';
+export * from './weather/index.js';

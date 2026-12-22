@@ -1,8 +1,8 @@
 import type { DataMessage, MessagesByType } from './client.js';
 
 /**
- * Newest payload of one kind of data. It comes in its own message (`weather.updated`) and, after
- * every connection, inside the `snapshot` under a key (`weather`). A page that has just loaded
+ * Newest payload of one kind of data. It comes in its own message (`tasks.updated`) and, after
+ * every connection, inside the `snapshot` under a key (`tasks`). A page that has just loaded
  * may only have the snapshot. Both times are from the clock of the server.
  */
 export function latestState(

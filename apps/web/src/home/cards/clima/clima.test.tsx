@@ -1,13 +1,13 @@
-import { DEFAULT_SETTINGS } from '@hd/shared';
+import type { WeatherResponse } from '@hd/shared';
 import { createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../../notices/index.js';
 import { expectNoA11yViolations } from '../../../test/axe.js';
-import type { ConnectionStatus, MessagesByType } from '../../../ws/index.js';
+import type { DeviceWeather, LocationStatus } from '../../../weather/index.js';
+import type { ConnectionStatus } from '../../../ws/index.js';
 import { climaSample, weatherSample, type WeatherSampleName } from '../../weather-samples.js';
 import type { CardState } from '../types.js';
 import { ClimaCard } from './ClimaCard.js';
-import type { DeviceLocation } from './ClimaLocationPrompt.js';
 import { resolveClimaState, type ClimaData } from './clima-state.js';
 import { rainChance, readingTime, upcomingHours } from './forecast.js';
 
@@ -25,10 +25,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = (state: CardState<ClimaData>, location?: DeviceLocation) =>
+const show = (state: CardState<ClimaData>, location?: LocationStatus, onRetry?: () => void) =>
   render(
     <ToastProvider>
-      <ClimaCard {...state} location={location} />
+      <ClimaCard {...state} location={location} onRetry={onRetry} />
     </ToastProvider>,
   );
 const ready = (name: WeatherSampleName, options?: Parameters<typeof climaSample>[2]) =>
@@ -146,12 +146,17 @@ describe('last value', () => {
 });
 
 describe('place and credit', () => {
-  it('shows the name of the place, or "Sua localização"', () => {
-    const { unmount } = ready('sol', { city: 'Cidade Exemplo' });
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Cidade Exemplo');
-    unmount();
-    ready('sol', { city: null });
+  it('says that the place is where the device is', () => {
+    ready('sol');
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Sua localização');
+  });
+
+  it('simulated: says so and credits nobody', async () => {
+    const { container } = ready('sol', { simulated: true });
+    expect(within(card()).getByText('Dados simulados')).toBeInTheDocument();
+    expect(within(card()).queryByRole('link')).not.toBeInTheDocument();
+    expect(card()).not.toHaveTextContent('Open-Meteo');
+    await expectNoA11yViolations(container);
   });
 
   /** Clicks the credit; true when the browser would follow the link. */
@@ -216,30 +221,32 @@ describe('without weather', () => {
     await expectNoA11yViolations(container);
   });
 
-  const ask = (status: DeviceLocation['status'], turnOn = vi.fn()) => {
-    const view = show({ status: 'empty' }, { status, turnOn });
-    return { ...view, turnOn };
+  const ask = (location: LocationStatus, onRetry = vi.fn()) => {
+    const view = show({ status: 'empty' }, location, onRetry);
+    return { ...view, onRetry };
   };
   const button = () => within(card()).getByRole('button', { name: /^Usar a localização/ });
 
-  it('no location: asks where, and the button turns it on', async () => {
-    const { container, turnOn } = ask('off');
+  it.each([
+    ['denied', /está bloqueada/],
+    ['unavailable', /Não foi possível obter/],
+  ] as const)('%s: explains, and the button tries again', async (location, text) => {
+    const { container, onRetry } = ask(location);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Clima');
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
       'De onde você quer ver o clima?',
     );
-    expect(
-      screen.getByText('O clima acompanha este aparelho, inclusive em viagem.'),
-    ).toBeInTheDocument();
-    expect(button()).toHaveTextContent('Usar a localização deste aparelho');
+    expect(within(card()).getByRole('status')).toHaveTextContent(text);
     fireEvent.click(button());
-    expect(turnOn).toHaveBeenCalledOnce();
+    expect(onRetry).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
   });
 
-  it('no location: has no button that would do nothing', () => {
-    show({ status: 'empty' });
+  it('asking: explains what is missing, without a button', async () => {
+    const { container } = ask('asking');
+    expect(within(card()).getByRole('status')).toHaveTextContent(/escolha permitir/);
     expect(within(card()).queryByRole('button')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 
   it('requesting: the button waits and says it', async () => {
@@ -248,73 +255,44 @@ describe('without weather', () => {
     expect(button()).toHaveTextContent('obtendo a localização');
     await expectNoA11yViolations(container);
   });
-
-  it.each([
-    ['denied', /está bloqueada/],
-    ['unavailable', /Não foi possível obter/],
-    ['on', /Aguardando o clima/],
-  ] as const)('%s: explains and lets try again', async (status, text) => {
-    const { container } = ask(status);
-    expect(within(card()).getByRole('status')).toHaveTextContent(text);
-    expect(button()).toBeEnabled();
-    await expectNoA11yViolations(container);
-  });
 });
 
 describe('resolveClimaState', () => {
-  const data = weatherSample('sol', NOW);
-  const of = (payload: unknown, connection: ConnectionStatus = 'online') =>
-    resolveClimaState(
-      { 'weather.updated': { type: 'weather.updated', payload, ts: 1 } },
-      connection,
-    );
-  const failed = (cause: string) => ({ status: 'error', fetchedAt: null, data: null, cause });
+  const weather = weatherSample('sol', NOW);
+  const answer: WeatherResponse = {
+    status: 'ok',
+    fetchedAt: 1,
+    data: weather,
+    simulated: false,
+    refreshInMs: 1,
+  };
+  const of = (device: Partial<DeviceWeather>, connection: ConnectionStatus = 'online') =>
+    resolveClimaState({ location: 'on', answer: null, failed: false, ...device }, connection);
 
-  it('nothing received: loading, and error once the connection is given up', () => {
-    expect(resolveClimaState({}, 'online')).toEqual({ status: 'loading' });
-    expect(resolveClimaState({}, 'offline')).toEqual({ status: 'error' });
+  it('loading until there is an answer, and error once the connection is given up', () => {
+    expect(of({ location: 'locating' })).toEqual({ status: 'loading' });
+    expect(of({})).toEqual({ status: 'loading' });
+    expect(of({}, 'offline')).toEqual({ status: 'error' });
   });
 
-  it('ok and stale show the data, also without a connection', () => {
-    const ok = { status: 'ok', fetchedAt: 1, data };
-    const expected = { weather: data, stale: false, city: null };
-    expect(of(ok)).toEqual({ status: 'ready', data: expected });
-    expect(of(ok, 'offline')).toEqual({ status: 'ready', data: expected });
-    expect(of({ ...ok, status: 'stale', cause: 'timeout' })).toEqual({
-      status: 'ready',
-      data: { ...expected, stale: true },
-    });
+  it('shows the data, also without a connection or after a failed request', () => {
+    const expected = { status: 'ready', data: { weather, stale: false, simulated: false } };
+    expect(of({ answer })).toEqual(expected);
+    expect(of({ answer }, 'offline')).toEqual(expected);
+    expect(of({ answer, failed: true })).toEqual(expected);
   });
 
-  it('without data, the cause decides', () => {
-    expect(of(failed('timeout'))).toEqual({ status: 'error' });
-    expect(of(failed('not_configured'))).toEqual({ status: 'empty' });
-    expect(of(failed('source_changed'))).toEqual({ status: 'loading' });
-    expect(of(failed('source_changed'), 'offline')).toEqual({ status: 'error' });
+  it('passes on that the value is old, or invented', () => {
+    expect(of({ answer: { ...answer, status: 'stale' } }).data?.stale).toBe(true);
+    expect(of({ answer: { ...answer, simulated: true } }).data?.simulated).toBe(true);
   });
 
-  it('a payload outside the contract is a failure of this card, not a crash', () => {
-    expect(of({ some: 'data' })).toEqual({ status: 'error' });
-    expect(of({ status: 'ok', fetchedAt: 1, data: { current: {} } })).toEqual({ status: 'error' });
+  it('is an error when neither our server nor the provider has an answer', () => {
+    expect(of({ failed: true })).toEqual({ status: 'error' });
+    expect(of({ answer: { ...answer, status: 'error', data: null } })).toEqual({ status: 'error' });
   });
 
-  it('takes the name of the place from the newest settings', () => {
-    const settings = (city: string) => ({
-      ...DEFAULT_SETTINGS,
-      weather: { city, latitude: 0, longitude: 0 },
-    });
-    const messages: MessagesByType = {
-      snapshot: {
-        type: 'snapshot',
-        payload: { weather: { status: 'ok', fetchedAt: 1, data }, settings: settings('Antes') },
-        ts: 1,
-      },
-    };
-    expect(resolveClimaState(messages, 'online').data?.city).toBe('Antes');
-    const renamed: MessagesByType = {
-      ...messages,
-      'settings.updated': { type: 'settings.updated', payload: settings('Depois'), ts: 2 },
-    };
-    expect(resolveClimaState(renamed, 'online').data?.city).toBe('Depois');
+  it.each(['asking', 'requesting', 'denied', 'unavailable'] as const)('%s: empty', (location) => {
+    expect(of({ location }, 'offline')).toEqual({ status: 'empty' });
   });
 });

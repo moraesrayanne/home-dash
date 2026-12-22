@@ -153,7 +153,7 @@ export function describeWeatherProviderContract(
 ): void {
   describe(`WeatherProvider contract: ${name}`, () => {
     it('returns a valid forecast of 12 consecutive hours, starting at the current one', async () => {
-      const weather = await create().getWeather();
+      const weather = await create().getWeather({ latitude: 0.12, longitude: -20.57 });
       expect(WeatherSchema.safeParse(weather).success).toBe(true);
       expect(weather.hourly).toHaveLength(12);
       const times = weather.hourly.map((h) => Date.parse(h.time));

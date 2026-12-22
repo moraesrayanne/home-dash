@@ -192,9 +192,9 @@ export function climaSample(
   now: number,
   {
     stale = false,
-    city = 'Cidade Exemplo',
+    simulated = false,
     ageMs = 0,
-  }: { stale?: boolean; city?: string | null; ageMs?: number } = {},
+  }: { stale?: boolean; simulated?: boolean; ageMs?: number } = {},
 ): ClimaData {
-  return { weather: weatherSample(name, now, ageMs), stale, city };
+  return { weather: weatherSample(name, now, ageMs), stale, simulated };
 }

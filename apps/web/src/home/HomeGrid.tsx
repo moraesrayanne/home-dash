@@ -1,14 +1,15 @@
 import { CasaCard, ClimaCard, SeuDiaCard, SpotifyCard, TarefasCard } from './cards/index.js';
-import type { DeviceLocation, HomeMode } from './cards/index.js';
+import type { HomeMode } from './cards/index.js';
 import type { CardId, CardStates } from './home-mode.js';
+import type { LocationStatus } from '../weather/index.js';
 
 type HomeGridProps = {
   states: CardStates;
   mode: HomeMode;
   // Retry per card, when there is something to retry (the hub wires them in the content epics).
   onRetry?: Partial<Record<CardId, () => void>>;
-  // Offered by the weather card while no location is saved.
-  location?: DeviceLocation | undefined;
+  // What the weather card says while there is no position of the device.
+  location?: LocationStatus | undefined;
 };
 
 // Grid of the Início (DS_05): 3 columns of 393.33 px with 18 px between them; inside columns 2
