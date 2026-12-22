@@ -1,19 +1,29 @@
 # Deploy (Docker Compose)
 
-Pilha de produção do painel: `server` (que também serve o frontend), `caddy` (HTTPS) e volumes para os dados. O projeto Compose se chama `home-dash`, para não colidir com o do servidor de Project Zomboid.
+Pilha de produção do painel: `server` (que também serve o frontend), `caddy` (HTTPS) e volumes para os dados. O projeto Compose se chama `home-dash`, para não colidir com os do servidor de Project Zomboid.
 
 > [!NOTE]
-> Colocar no ar na VPS é a tarefa E4-01 e só acontece com o "sim" explícito da mantenedora. Este diretório serve para testar local.
+> Colocar no ar na VPS só acontece com o "sim" explícito da mantenedora. O passo a passo está em [`docs/runbook/primeira-publicacao.md`](../docs/runbook/primeira-publicacao.md).
+
+| Arquivo | O que é |
+| --- | --- |
+| `compose.yaml` | A pilha |
+| `compose.shared-proxy.yaml` | Complemento para quando outro proxy da máquina já usa as portas 80 e 443 |
+| `panel.caddy` | Cabeçalhos de segurança e proxy, comuns aos dois modos |
+| `Caddyfile`, `Caddyfile.shared-proxy` | A entrada de cada modo |
+| `.env.example` | As variáveis, com valores de exemplo |
+| `backup-db.sh`, `restore-db.sh` | Cópia e restauração do banco |
 
 ## Teste local
+
+O CI já faz isto a cada mudança na pilha (job `docker`, [`tools/deploy/smoke.mjs`](../tools/deploy/smoke.mjs)). Numa máquina com Docker:
 
 ```powershell
 cd deploy
 Copy-Item .env.example .env
-# Para testar local, troque HD_DOMAIN por localhost no .env
+# No .env: HD_DOMAIN=localhost e uma HD_ENCRYPTION_KEY gerada na hora
 docker compose build
-docker compose up -d
-docker compose ps          # server deve ficar "healthy"
+docker compose up -d --wait
 curl.exe -k https://localhost/api/health
 docker compose down
 ```
@@ -24,6 +34,6 @@ O `-k` é necessário porque, com `localhost`, o Caddy usa um certificado local 
 
 - Só o Caddy publica portas (80 e 443). O `server` escuta na rede interna do Compose, porta 3000.
 - O `server` roda sem privilégios (usuário `node`), com sistema de arquivos somente leitura; só `/data` (volume `data`, para SQLite e fotos) e `/tmp` aceitam escrita.
-- Limites: `server` 1 CPU e 512 MB; `caddy` 0,5 CPU e 128 MB. Ajuste depois de medir na VPS.
+- Limites: `server` 1 CPU e 512 MB; `caddy` 0,5 CPU e 128 MB. Logs: até 30 MB por contêiner.
 - A imagem do `server` é construída por `apps/server/Dockerfile` (contexto na raiz do repositório). Nenhum segredo entra na imagem: variáveis vêm de `deploy/.env` (ignorado pelo Git).
-- O `Caddyfile` é provisório; o domínio e os cabeçalhos finais vêm na E4-01.
+- As imagens de base são fixadas por versão e digest; o Dependabot propõe as atualizações.

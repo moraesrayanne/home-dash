@@ -429,7 +429,8 @@ function setTimeoutKill(child, ms) {
 
 function summary() {
   const bytes = Number(docker('image', 'inspect', '-f', '{{.Size}}', image));
-  note('Image size', `${Math.round(bytes / 1e6)} MB`);
+  note('Image size (docker image inspect)', `${Math.round(bytes / 1e6)} MB`);
+  note('Image size (docker image ls)', docker('image', 'ls', '--format', '{{.Size}}', image));
   const lines = [
     '### Production stack',
     '',

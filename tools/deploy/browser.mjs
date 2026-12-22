@@ -81,7 +81,8 @@ export async function checkInBrowser({ origin, password, profile }) {
       }
       if (method === 'Fetch.requestPaused') {
         // Google never receives anything: the answer comes from here.
-        google = params.request.url;
+        // Only the first one: the page then asks for its icon too.
+        google ??= params.request.url;
         void send('Fetch.fulfillRequest', {
           requestId: params.requestId,
           responseCode: 200,

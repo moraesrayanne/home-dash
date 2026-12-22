@@ -19,7 +19,7 @@ node apps/server/dist/cli/main.js create-agent-token
 
 O servidor confere o IP de origem da conexão contra `HD_AGENT_NETWORKS`, uma lista de faixas CIDR separadas por vírgula. Padrão em produção: as faixas do Tailscale (`100.64.0.0/10` e `fd7a:115c:a1e0::/48`). Em desenvolvimento (`HD_ENV=sim`) o padrão inclui também o loopback (`127.0.0.0/8` e `::1/128`), para testar na própria máquina.
 
-Atrás do Caddy, o IP vem do cabeçalho `X-Forwarded-For` (`HD_TRUST_PROXY=true`). Por isso o Caddy **não deve** encaminhar o `/ws/agent` pela porta pública: um cliente da internet jamais pode chegar a esse endpoint. O `deploy/Caddyfile` responde 404 a `/ws/agent` no endereço público.
+Atrás do Caddy, o IP vem do cabeçalho `X-Forwarded-For` (`HD_TRUST_PROXY=true`). Por isso o Caddy **não deve** encaminhar o `/ws/agent` pela porta pública: um cliente da internet jamais pode chegar a esse endpoint. O `deploy/panel.caddy` responde 404 a `/ws/agent` no endereço público.
 
 Para o agente chegar ao endpoint pela rede privada, há duas opções (a escolha e a configuração na VPS ficam para E4-03, com o "sim" da mantenedora):
 
