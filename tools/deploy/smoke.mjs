@@ -265,13 +265,33 @@ async function checkPublic(secret) {
   return cookie;
 }
 
+/**
+ * Something on the machines of GitHub sometimes holds the port 443 for a moment. Only that is tried
+ * again, saying who has the port; any other failure is a failure of the stack.
+ */
+async function start() {
+  for (let left = 2; ; left--) {
+    try {
+      compose('up', '-d', '--no-build', '--wait', '--wait-timeout', '90');
+      return;
+    } catch (err) {
+      if (left === 0 || !String(err.stderr).includes('address already in use')) throw err;
+      console.log('A port of Caddy is busy. Trying again in 10 s. Who is listening:');
+      try {
+        console.log(command('sudo', ['-n', 'ss', '-ltnp']).toString());
+      } catch {
+        console.log('(could not list the ports)');
+      }
+      await sleep(10_000);
+    }
+  }
+}
+
 async function main() {
   if (existsSync(envFile)) throw new Error('deploy/.env exists: this would overwrite it.');
   writeEnv();
 
-  await check('the stack starts and becomes healthy', () => {
-    compose('up', '-d', '--no-build', '--wait', '--wait-timeout', '90');
-  });
+  await check('the stack starts and becomes healthy', start);
   await check('Caddy has its certificate', async () => {
     for (let i = 0; ; i++) {
       try {
