@@ -18,7 +18,7 @@ O design está no projeto do Claude Design (`GTGn1jExsvaH711fcvCGaj`) e, a parti
 ## Estado atual (2026-12-22)
 - PRD e arquitetura prontos (2026-12-14); design pronto (219 telas em 5 abas e estados).
 - F0 pronta, menos a publicação na VPS: login, WebSocket, integrações, telas base e imagem Docker testada no CI.
-- **Versão pequena primeiro** (decisão da mantenedora): o Início com clima, agenda e tarefas reais, uma semana de uso no tablet, depois refinar. Pausados: E9 a E14 e o resto do E15. O andamento está no Project "Central Inteligente".
+- **Versão pequena primeiro** (decisão da mantenedora): o Início com clima, agenda e tarefas reais, uma semana de uso no tablet, depois refinar. **O código dela está pronto**, com Configurações (conexões, temas e modo noite); falta publicar na VPS e configurar o tablet ([`docs/runbook/primeira-publicacao.md`](docs/runbook/primeira-publicacao.md)). Pausados: E9 a E14 e o resto do E15. O andamento está no Project "Central Inteligente".
 - A conta do Google é conectada em Configurações, Conexões (o endereço `/conexoes` leva até lá) ([`docs/runbook/google.md`](docs/runbook/google.md)).
 - A VPS (Hostinger KVM 4) já roda o servidor de Project Zomboid (repositório `district-zero`); o painel convive com ele.
 - Os documentos antigos do repositório `home-lab` (MQTT, RabbitMQ, Hub com filas) estão **substituídos** pela arquitetura deste repositório.
