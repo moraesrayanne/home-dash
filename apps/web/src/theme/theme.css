@@ -34,11 +34,11 @@
 
   /* Text */
   --color-text-primary: #f2f5fa;
-  --color-text-secondary: #9fb0c8;
+  --color-text-secondary: #c8d4e6;
   --color-text-soft: #c9d6ea;
-  --color-text-chip: #bbd3f7;
-  --color-text-nav: #a9bad2;
-  --color-text-accent: #6aa7ff;
+  --color-text-chip: #d2e3fb;
+  --color-text-nav: #d0dbeb;
+  --color-text-accent: #b9d5ff;
   --color-text-on-accent: #ffffff;
   --color-text-on-white: #0a1a3a;
 
@@ -52,13 +52,13 @@
 
   /* Status */
   --color-star: #f4d58a;
-  --color-warn: #f0b35f;
+  --color-warn: #f7cd8f;
   --color-warn-fill: rgb(240 179 95 / 0.14);
   --color-warn-border: rgb(240 179 95 / 0.3);
-  --color-warn-icon: #f5c47a;
+  --color-warn-icon: #fad69f;
   --color-danger: #ff7a7a;
-  --color-danger-text: #ffc0c0;
-  --color-danger-text-soft: #ffd0d0;
+  --color-danger-text: #ffd6d6;
+  --color-danger-text-soft: #ffdcdc;
   --color-danger-icon: #ffb0b0;
   --color-danger-fill-14: rgb(255 122 122 / 0.14);
   --color-danger-fill-16: rgb(255 122 122 / 0.16);
@@ -75,7 +75,7 @@
   --color-success-border-30: rgb(94 224 160 / 0.3);
   --color-success-border-35: rgb(94 224 160 / 0.35);
   --color-muted-dot: #7c8fad;
-  --color-info-icon: #8db8ff;
+  --color-info-icon: #bcd5ff;
 
   /* Event categories */
   --color-cat-work: #8fb8e8;
