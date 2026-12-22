@@ -34,10 +34,16 @@ export const IntervalSettingsSchema = z.object({
   deviceSeconds: seconds(2, 300),
 });
 
+export const TaskSettingsSchema = z.object({
+  /** Google Tasks list on the panel. Null, or a list that is gone: the first of the account. */
+  listId: z.string().min(1).max(200).nullable(),
+});
+
 export const SettingsSchema = z.object({
   pc: PcSettingsSchema,
   idle: IdleSettingsSchema,
   intervals: IntervalSettingsSchema,
+  tasks: TaskSettingsSchema,
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -55,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
     playerSeconds: 3,
     deviceSeconds: 10,
   },
+  tasks: { listId: null },
 };
 
 /** Body of `PUT /api/settings`: any subset of the settings; unknown keys are refused. */
@@ -63,6 +70,7 @@ export const SettingsPatchSchema = z
     pc: PcSettingsSchema.partial().strict().optional(),
     idle: IdleSettingsSchema.partial().strict().optional(),
     intervals: IntervalSettingsSchema.partial().strict().optional(),
+    tasks: TaskSettingsSchema.partial().strict().optional(),
   })
   .strict();
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;

@@ -7,7 +7,7 @@ export {
   type CalendarEvent,
   type EventCalendar,
 } from './calendar.js';
-export { TaskSchema, type Task } from './task.js';
+export { TASK_TITLE_MAX, TaskSchema, type Task } from './task.js';
 export {
   DEVICE_CAPABILITIES,
   DEVICE_TYPES,

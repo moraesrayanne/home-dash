@@ -68,9 +68,9 @@ describe('connection', () => {
     last().open();
     expect(client.getState().status).toBe('online');
     last().receive(msg('snapshot', { tasks: [] }));
-    last().receive(msg('tasks.updated', [1]));
-    last().receive(msg('tasks.updated', [1, 2]));
-    expect(client.getState().messages['tasks.updated']?.payload).toEqual([1, 2]);
+    last().receive(msg('player.updated', [1]));
+    last().receive(msg('player.updated', [1, 2]));
+    expect(client.getState().messages['player.updated']?.payload).toEqual([1, 2]);
     expect(client.getState().messages.snapshot?.payload).toEqual({ tasks: [] });
     client.stop();
   });
@@ -108,10 +108,10 @@ describe('connection', () => {
     const client = make();
     client.start();
     last().open();
-    last().receive(msg('tasks.updated', { t: 20 }));
+    last().receive(msg('player.updated', { t: 20 }));
     last().drop();
     expect(client.getState().status).toBe('reconnecting');
-    expect(client.getState().messages['tasks.updated']).toBeDefined();
+    expect(client.getState().messages['player.updated']).toBeDefined();
     expect(FakeSocket.all).toHaveLength(1);
 
     vi.advanceTimersByTime(999);
@@ -133,7 +133,7 @@ describe('connection', () => {
     last().drop(); // still failing: does not go back to reconnecting
     expect(client.getState().status).toBe('offline');
     vi.advanceTimersByTime(30_000);
-    expect(client.getState().messages['tasks.updated']).toBeDefined();
+    expect(client.getState().messages['player.updated']).toBeDefined();
 
     last().open(); // network back
     last().receive(msg('snapshot', { fresh: true }));
@@ -219,7 +219,7 @@ describe('view.changed', () => {
 describe('React hooks', () => {
   function Probe() {
     const status = useConnectionStatus();
-    const tasks = useLastMessage('tasks.updated');
+    const tasks = useLastMessage('player.updated');
     const report = useViewReporter();
     return (
       <div>
@@ -240,7 +240,7 @@ describe('React hooks', () => {
     expect(screen.getByTestId('status')).toHaveTextContent('connecting');
     act(() => last().open());
     expect(screen.getByTestId('status')).toHaveTextContent('online');
-    act(() => last().receive(msg('tasks.updated', ['a'])));
+    act(() => last().receive(msg('player.updated', ['a'])));
     expect(screen.getByTestId('tasks')).toHaveTextContent('["a"]');
     act(() => screen.getByText('report').click());
     expect(last().sent.at(-1)).toMatchObject({ type: 'view.changed', payload: { view: 'house' } });

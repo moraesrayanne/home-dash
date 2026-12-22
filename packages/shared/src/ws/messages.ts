@@ -3,13 +3,14 @@ import { ConnectionsSchema } from '../connections/connections.js';
 import { AgendaSchema } from '../domain/calendar.js';
 import { DeviceActionSchema, DeviceSchema } from '../domain/device.js';
 import { PcMetricsSchema } from '../domain/pc.js';
+import { TASK_TITLE_MAX, TaskSchema } from '../domain/task.js';
 import { SettingsSchema } from '../settings/settings.js';
 import { IntegrationStateSchema } from './integration.js';
 
 /**
  * WebSocket contract (docs/architecture.md, "Mensagens do WebSocket").
  * Every message is JSON `{ type, payload, ts }`. The payloads of module data
- * (calendar, tasks, ...) are opaque here: each module epic narrows its own.
+ * (player, pc, ...) are opaque here: each module epic narrows its own.
  */
 
 /** Largest accepted message, in bytes. Anything bigger is refused. */
@@ -65,11 +66,34 @@ export const CalendarStateSchema = IntegrationStateSchema.extend({
 });
 export type CalendarState = z.infer<typeof CalendarStateSchema>;
 
+/**
+ * State of the tasks, also in the `snapshot` under `tasks`. Always the whole list: the open ones
+ * in the order of the user, then the ones done today, the latest first.
+ */
+export const TasksStateSchema = IntegrationStateSchema.extend({
+  data: z.array(TaskSchema).nullable(),
+});
+export type TasksState = z.infer<typeof TasksStateSchema>;
+
+/**
+ * Creates a task. `commandId` is made up by the client, one per intention: sending the same one
+ * again never creates a second task. Without it, only the same title in a row is recognised.
+ */
+export const TaskAddSchema = z.object({
+  title: z.string().trim().min(1).max(TASK_TITLE_MAX),
+  commandId: z.string().min(8).max(64).optional(),
+});
+export type TaskAdd = z.infer<typeof TaskAddSchema>;
+
+/** The state wanted, not a switch, so repeating it is harmless. */
+export const TaskToggleSchema = z.object({ id: z.string().min(1), done: z.boolean() });
+export type TaskToggle = z.infer<typeof TaskToggleSchema>;
+
 /** Server to tablet. */
 export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('snapshot', z.record(z.string(), z.unknown())),
   envelope('calendar.updated', CalendarStateSchema),
-  envelope('tasks.updated', data),
+  envelope('tasks.updated', TasksStateSchema),
   envelope('device.updated', DevicesStateSchema),
   envelope('player.updated', data),
   envelope('pc.metrics', data),
@@ -85,8 +109,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
 export const TabletMessageSchema = z.discriminatedUnion('type', [
   envelope('view.changed', z.object({ view: ViewSchema })),
   envelope('device.command', DeviceActionSchema),
-  envelope('task.toggle', z.object({ id: z.string().min(1), done: z.boolean() })),
-  envelope('task.add', z.object({ title: z.string().trim().min(1).max(500) })),
+  envelope('task.toggle', TaskToggleSchema),
+  envelope('task.add', TaskAddSchema),
   envelope('player.command', z.object({ action: z.enum(['play', 'pause', 'next', 'previous']) })),
   ping,
   pong,
