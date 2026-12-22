@@ -73,5 +73,5 @@ Regras de uso:
 
 ## Pontos em aberto
 
-- [ ] (E1-04 simulou a instalação de produção sem Docker; falta o build real) Confirmar com `docker compose build` o tamanho da imagem e que o `better-sqlite3` carrega na `node:26-slim` (primeira tarefa que usar o banco).
+- [x] Confirmar com `docker compose build` o tamanho da imagem e que o `better-sqlite3` carrega na `node:26-slim`. Feito no CI em 2026-12-22 (job `docker`): o banco abre e migra dentro do contêiner, sem compilador na imagem, que ocupa 501 MB em disco (116 MB compactada).
 - [ ] Reavaliar `node:sqlite` quando o Drizzle 1.0 ficar estável.
