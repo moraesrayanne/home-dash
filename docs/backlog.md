@@ -283,3 +283,4 @@ Fechar cada versão com qualidade medida: acessibilidade, desempenho no tablet, 
 ## 8. Fora do escopo
 
 Controle por voz, acesso de outras pessoas, app de celular próprio, Raspberry Pi como ponte local, Immich, notícias, câmeras, lembretes de remédio, pomodoro, trocar o Google Tasks pelo Todoist, status do servidor de Project Zomboid.
+
