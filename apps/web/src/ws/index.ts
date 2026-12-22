@@ -1,5 +1,12 @@
 export { createWsClient, defaultWsUrl } from './client.js';
-export type { ConnectionStatus, DataMessage, WsClient, WsClientState } from './client.js';
+export { latestState } from './latest-state.js';
+export type {
+  ConnectionStatus,
+  DataMessage,
+  MessagesByType,
+  WsClient,
+  WsClientState,
+} from './client.js';
 export {
   useConnectionStatus,
   useLastMessage,

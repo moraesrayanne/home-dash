@@ -67,6 +67,10 @@ Encontradas na auditoria de 2026-12-22, cujo registro abaixo continua como foi m
 
 ## Auditorias
 
+### 2026-12-22 (E8-02): contraste do cartão Clima
+
+Medido por pixel em 1280x800, em sete variações, no ponto mais claro atrás de cada texto. O menor valor é o crédito "Dados: Open-Meteo.com" sobre o brilho do canto: 4,9:1 no calor e 5,7:1 no sol. Os outros textos ficam em 6,5:1 ou mais. Chuva e noite com chuva têm fundo mais escuro, e a neve usa o da neblina.
+
 ### 2026-12-22 (E16-01)
 
 - **Commit auditado:** `131ce49`. O Início e as abas foram conferidos de novo com a correção do `h1`, feita no PR desta auditoria.

@@ -2,11 +2,19 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { createAppRouter, createTestHistory } from '../router.js';
+import { weatherSample } from '../home/weather-samples.js';
+import { ToastProvider } from '../notices/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
 import { OFFLINE_AFTER_MS } from '../ws/client.js';
 import { createWsClient, WsProvider } from '../ws/index.js';
 import { RECONNECTING_NOTICE_AFTER_MS } from './use-connection-notice.js';
 import { RELOAD_AFTER_MS, useOutageRecovery } from './use-outage-recovery.js';
+
+const weatherState = () => ({
+  status: 'ok',
+  fetchedAt: Date.now(),
+  data: weatherSample('sol', Date.now()),
+});
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -68,7 +76,9 @@ describe('connection notice', () => {
     const router = createAppRouter(createTestHistory(path));
     const view = render(
       <WsProvider client={newClient()}>
-        <App router={router} />
+        <ToastProvider>
+          <App router={router} />
+        </ToastProvider>
       </WsProvider>,
     );
     await pass(0);
@@ -82,7 +92,7 @@ describe('connection notice', () => {
 
   it('says nothing while online, and does not blink on a short drop', async () => {
     await renderPanel();
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     expect(notice()).toBeEmptyDOMElement();
     act(() => last().drop());
     await pass(RECONNECTING_NOTICE_AFTER_MS - 1);
@@ -95,7 +105,7 @@ describe('connection notice', () => {
 
   it('goes reconnecting, offline and back by itself, keeping the last data on screen', async () => {
     await renderPanel();
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     const weather = () => screen.getByRole('region', { name: 'Clima' });
     serverDown();
     await pass(RECONNECTING_NOTICE_AFTER_MS);
@@ -126,7 +136,7 @@ describe('connection notice', () => {
 
   it.each(['/', '/agenda', '/casa', '/pc', '/fotos'])('shows up on %s', async (path) => {
     await renderPanel(path);
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     serverDown();
     await pass(OFFLINE_AFTER_MS);
     expect(screen.getAllByText(OFFLINE_WITH_DATA)).toHaveLength(1);
@@ -134,7 +144,7 @@ describe('connection notice', () => {
 
   it('keeps the notice when changing tabs, and the tabs keep working', async () => {
     await renderPanel();
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     serverDown();
     await pass(OFFLINE_AFTER_MS);
     fireEvent.click(screen.getByRole('link', { name: 'Agenda' }));
@@ -148,7 +158,7 @@ describe('connection notice', () => {
     ['offline', OFFLINE_AFTER_MS],
   ])('has no accessibility violations while %s', async (_name, ms) => {
     const { container } = await renderPanel();
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     serverDown();
     await pass(ms);
     vi.useRealTimers(); // axe needs them
@@ -181,7 +191,7 @@ describe('recovery after an outage', () => {
   it('asks about the session on every failure, never on messages', async () => {
     loadPage();
     act(() => last().open());
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     expect(verify).not.toHaveBeenCalled();
     act(() => last().drop());
     expect(verify).toHaveBeenCalledTimes(1);
@@ -207,7 +217,7 @@ describe('recovery after an outage', () => {
     verify.mockResolvedValue(true);
     await serverBack();
     expect(reload).toHaveBeenCalledTimes(1);
-    act(() => last().receive('weather.updated', { t: 20 }));
+    act(() => last().receive('weather.updated', weatherState()));
     await pass(RELOAD_AFTER_MS);
     expect(reload).toHaveBeenCalledTimes(1);
   });

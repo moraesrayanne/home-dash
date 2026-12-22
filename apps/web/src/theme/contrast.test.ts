@@ -163,6 +163,31 @@ describe('last data without a connection (stale-data)', () => {
   });
 });
 
+// The weather card tints its glass by the condition. Its place on the screen is fixed, so the real
+// pixels behind each text were measured in the browser (docs/quality.md). Here, the part that
+// covers the whole card: the start of the diagonal gradient, over the lightest base.
+describe('weather card', () => {
+  const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+  const looks = [...css.matchAll(/--weather-bg-(\w+):([^;]+);/g)]
+    .map(
+      ([, look, value]) =>
+        [look!, /linear-gradient\(\s*160deg,\s*(rgb\([^)]+\))/.exec(value!)?.[1]] as const,
+    )
+    .filter(([, start]) => start !== undefined);
+
+  it('has a background for each look (snow reuses the fog)', () => {
+    expect(looks).toHaveLength(9);
+    expect(css).toContain('--weather-bg-snow: var(--weather-bg-fog);');
+  });
+
+  it.each(looks)('%s: every text of the card is readable', (_look, start) => {
+    const bg = over(parse(start!), base);
+    for (const token of ['text-primary', 'text-on-accent', 'white-a85', 'warn'] as const) {
+      expect(ratio(over(parse(colors[token]), bg), bg), token).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
 describe('other pairs', () => {
   // Known gap (docs/quality.md): white text on the light end of the hero gradient reaches about
   // 4:1. The text is already white, so the fix is to darken `hero-from`, a design decision.

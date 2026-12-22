@@ -1,7 +1,9 @@
+import { DEFAULT_SETTINGS } from '@hd/shared';
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from '../screens/HomeScreen.js';
 import { Header } from '../layout/Header.js';
+import { ToastProvider } from '../notices/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
 import {
   WsProvider,
@@ -9,6 +11,7 @@ import {
   type WsClient,
   type WsClientState,
 } from '../ws/index.js';
+import { weatherSample } from './weather-samples.js';
 import { getHomeMode, isNight, resolveCardState, type CardStates } from './home-mode.js';
 
 // Controllable client: only what the provider and the hooks use.
@@ -19,6 +22,7 @@ function fakeClient(initial: WsClientState) {
     start: () => {},
     stop: () => {},
     reportView: () => {},
+    onNotice: () => () => {},
     subscribe: (fn: () => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -33,6 +37,15 @@ function fakeClient(initial: WsClientState) {
 }
 
 const msg = (type: string) => ({ type, payload: { some: 'data' }, ts: 1 });
+const weather = {
+  type: 'weather.updated',
+  payload: {
+    status: 'ok',
+    fetchedAt: 1,
+    data: weatherSample('sol', Date.UTC(2026, 11, 14, 12, 15)),
+  },
+  ts: 1,
+};
 const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
 const cardsOf = () => NAMES.map((name) => screen.getByRole('region', { name }));
 
@@ -51,8 +64,10 @@ function renderHome(state: WsClientState) {
   const fake = fakeClient(state);
   const view = render(
     <WsProvider client={fake.client}>
-      <Header />
-      <HomeScreen />
+      <ToastProvider>
+        <Header />
+        <HomeScreen />
+      </ToastProvider>
     </WsProvider>,
   );
   return { ...view, set: fake.set };
@@ -108,7 +123,7 @@ describe('Início screen', () => {
   it('keeps the last data when the connection drops and shows it again when it returns', () => {
     const all = {
       'calendar.updated': msg('calendar.updated'),
-      'weather.updated': msg('weather.updated'),
+      'weather.updated': weather,
       'player.updated': msg('player.updated'),
       'device.updated': msg('device.updated'),
       'tasks.updated': msg('tasks.updated'),
@@ -120,11 +135,34 @@ describe('Início screen', () => {
     expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument();
   });
 
+  it('after a reload, Clima is drawn from the snapshot and the other cards wait for theirs', () => {
+    const snapshot = {
+      type: 'snapshot',
+      payload: {
+        weather: weather.payload,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          weather: { city: 'Cidade Exemplo', latitude: 0, longitude: 0 },
+        },
+      },
+      ts: 5,
+    };
+    renderHome({ status: 'online', messages: { snapshot } as never });
+    const clima = screen.getByRole('region', { name: 'Clima' });
+    expect(clima).toHaveAttribute('data-status', 'ready');
+    expect(within(clima).getByText('Cidade Exemplo')).toBeInTheDocument();
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual([
+      'loading',
+      'ready',
+      'loading',
+      'loading',
+      'loading',
+    ]);
+  });
+
   it('data arrives card by card', () => {
     const { set } = renderHome({ status: 'online', messages: {} });
-    act(() =>
-      set({ status: 'online', messages: { 'weather.updated': msg('weather.updated') } as never }),
-    );
+    act(() => set({ status: 'online', messages: { 'weather.updated': weather } as never }));
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual([
       'loading',
       'ready',

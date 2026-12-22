@@ -173,6 +173,7 @@ border: 1px solid rgba(255,255,255,.12);
 | `calor` | `radial-gradient(circle at 88% 8%, rgba(255,206,110,.34), transparent 42%), linear-gradient(160deg, rgba(255,140,60,.30), rgba(200,70,40,.12))` |
 | `noite` | `radial-gradient(circle at 88% 8%, rgba(190,200,255,.22), transparent 42%), linear-gradient(160deg, rgba(99,102,241,.34), rgba(30,41,120,.16))` |
 | `noitechuva` | `linear-gradient(160deg, rgba(70,80,160,.36), rgba(25,30,90,.20))` |
+| `neve` | O mesmo da `neblina` (a neve não está no design; E8-02) |
 
 ## Tipografia ([DS_03](design-system/DS_03_Tipografia.dc.html))
 
