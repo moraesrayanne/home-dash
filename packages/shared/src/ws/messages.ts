@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DeviceActionSchema, DeviceSchema } from '../domain/device.js';
+import { PcMetricsSchema } from '../domain/pc.js';
 import { SettingsSchema } from '../settings/settings.js';
 import { IntegrationStateSchema } from './integration.js';
 
@@ -85,7 +86,7 @@ export const TabletMessageSchema = z.discriminatedUnion('type', [
 
 /** Agent (PC) to server. */
 export const AgentMessageSchema = z.discriminatedUnion('type', [
-  envelope('agent.metrics', data),
+  envelope('agent.metrics', PcMetricsSchema),
   ping,
   pong,
 ]);
