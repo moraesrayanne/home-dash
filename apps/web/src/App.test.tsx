@@ -112,6 +112,7 @@ describe('layout', () => {
     const { container } = render(<App router={createAppRouter(createTestHistory('/pc'))} />);
     await tabBar();
     expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="greeting"]')).not.toBeNull();
     expect(container.querySelector('[data-slot="clock"]')).not.toBeNull();
     expect(container.querySelector('[data-slot="connection"]')).not.toBeNull();
     expect(screen.getAllByRole('main')).toHaveLength(1);
