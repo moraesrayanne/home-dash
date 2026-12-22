@@ -1,4 +1,6 @@
 import { Outlet, useRouterState } from '@tanstack/react-router';
+import { cx } from '../components/cx.js';
+import { useConnectionNotice } from '../connection/index.js';
 import { Header } from './Header.js';
 import { TabBar } from './TabBar.js';
 import { useReportView } from './view-reporter.js';
@@ -9,11 +11,16 @@ import { viewFromPath } from './views.js';
 export function AppLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useReportView(viewFromPath(pathname));
+  // The last data stays on screen without a connection, but faded: it may be old.
+  const { stale } = useConnectionNotice();
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-18 overflow-hidden px-32 pt-28 pb-20">
       <Header />
-      <main className="min-h-0 flex-1 overflow-hidden outline-none">
+      <main
+        data-stale={stale || undefined}
+        className={cx('min-h-0 flex-1 overflow-hidden outline-none', stale && 'stale-data')}
+      >
         <Outlet />
       </main>
       <TabBar />

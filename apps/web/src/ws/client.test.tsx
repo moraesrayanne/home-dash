@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { backoffDelay } from './backoff.js';
-import { createWsClient, OFFLINE_AFTER_FAILURES, SILENCE_LIMIT_MS } from './client.js';
+import { createWsClient, OFFLINE_AFTER_MS, SILENCE_LIMIT_MS } from './client.js';
 import { useConnectionStatus, useLastMessage, useViewReporter, WsProvider } from './react.js';
 
 class FakeSocket {
@@ -104,7 +104,7 @@ describe('connection', () => {
     client.stop();
   });
 
-  it('reconnects with growing backoff, keeps the data and goes offline after repeated failures', () => {
+  it('reconnects with growing backoff, keeps the data and goes offline after a while', () => {
     const client = make();
     client.start();
     last().open();
@@ -125,11 +125,14 @@ describe('connection', () => {
     vi.advanceTimersByTime(1);
     expect(FakeSocket.all).toHaveLength(3);
 
-    for (let i = 2; i < OFFLINE_AFTER_FAILURES; i++) {
-      last().drop();
-      vi.advanceTimersByTime(30_000);
-    }
+    last().drop(); // third failure, 3 s after the drop
+    vi.advanceTimersByTime(OFFLINE_AFTER_MS - 3000 - 1);
+    expect(client.getState().status).toBe('reconnecting');
+    vi.advanceTimersByTime(1);
     expect(client.getState().status).toBe('offline');
+    last().drop(); // still failing: does not go back to reconnecting
+    expect(client.getState().status).toBe('offline');
+    vi.advanceTimersByTime(30_000);
     expect(client.getState().messages['weather.updated']).toBeDefined();
 
     last().open(); // network back
@@ -139,6 +142,21 @@ describe('connection', () => {
     last().drop();
     vi.advanceTimersByTime(1000); // the failure counter was reset
     expect(FakeSocket.all.length).toBeGreaterThan(3);
+    client.stop();
+  });
+
+  it('goes offline even when the attempt never fails nor opens, and restarts the count per drop', () => {
+    const client = make();
+    client.start();
+    vi.advanceTimersByTime(OFFLINE_AFTER_MS);
+    expect(client.getState().status).toBe('offline');
+    last().open();
+    expect(client.getState().status).toBe('online');
+    vi.advanceTimersByTime(OFFLINE_AFTER_MS);
+    expect(client.getState().status).toBe('online');
+    last().drop();
+    vi.advanceTimersByTime(OFFLINE_AFTER_MS - 1);
+    expect(client.getState().status).toBe('reconnecting');
     client.stop();
   });
 
