@@ -88,8 +88,10 @@ describe('ws contract', () => {
   });
 
   it('keeps tablet and agent vocabularies apart', () => {
-    const metrics = { type: 'agent.metrics', payload: { cpu: 1 }, ts: 1 };
+    const payload = { cpu: { usagePercent: 1 }, memory: { usedBytes: 1, totalBytes: 2 } };
+    const metrics = { type: 'agent.metrics', payload, ts: 1 };
     expect(AgentMessageSchema.safeParse(metrics).success).toBe(true);
+    expect(AgentMessageSchema.safeParse({ ...metrics, payload: { cpu: 1 } }).success).toBe(false);
     expect(TabletMessageSchema.safeParse(metrics).success).toBe(false);
     expect(inboundSchemaFor('agent')).toBe(AgentMessageSchema);
     expect(inboundSchemaFor('tablet')).toBe(TabletMessageSchema);
