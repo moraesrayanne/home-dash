@@ -15,6 +15,7 @@
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@hd/shared": "workspace:^",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
