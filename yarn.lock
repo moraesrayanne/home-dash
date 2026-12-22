@@ -814,6 +814,7 @@ __metadata:
     fastify: "npm:^5.12.10"
     tsx: "npm:^4.23.16"
     vitest: "npm:^5.1.2"
+    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 

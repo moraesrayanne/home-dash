@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { ConfigError, loadConfig, redactConfig } from './config.js';
+
+const KEY = Buffer.alloc(32, 7).toString('base64');
+const prod = { NODE_ENV: 'production', HD_ENCRYPTION_KEY: KEY };
+
+const problemsOf = (env: Record<string, string>): readonly string[] => {
+  try {
+    loadConfig(env);
+  } catch (err) {
+    if (err instanceof ConfigError) return err.problems;
+    throw err;
+  }
+  throw new Error('expected loadConfig to throw');
+};
+
+describe('loadConfig', () => {
+  it('applies defaults in dev without any variable', () => {
+    expect(loadConfig({})).toEqual({
+      mode: 'sim',
+      host: '127.0.0.1',
+      port: 3000,
+      dataDir: './data',
+      dbPath: expect.stringMatching(/home-dash\.db$/),
+      encryptionKey: undefined,
+      timezone: 'America/Sao_Paulo',
+      logLevel: 'info',
+    });
+  });
+
+  it('reads explicit values', () => {
+    const config = loadConfig({
+      ...prod,
+      HD_PORT: '8080',
+      HD_HOST: '0.0.0.0',
+      HD_DB_PATH: '/data/x.db',
+      HD_TIMEZONE: 'UTC',
+      HD_LOG_LEVEL: 'debug',
+    });
+    expect(config).toMatchObject({
+      mode: 'real',
+      port: 8080,
+      host: '0.0.0.0',
+      dbPath: '/data/x.db',
+      timezone: 'UTC',
+      logLevel: 'debug',
+    });
+    expect(config.encryptionKey).toHaveLength(32);
+  });
+
+  it('treats an empty variable as not set', () => {
+    expect(loadConfig({ HD_PORT: '', HD_LOG_LEVEL: '' })).toMatchObject({
+      port: 3000,
+      logLevel: 'info',
+    });
+  });
+
+  it('puts the database inside the data dir by default', () => {
+    expect(loadConfig({ HD_DATA_DIR: '/data' }).dbPath).toMatch(/[\\/]data[\\/]home-dash\.db$/);
+  });
+
+  it('requires the encryption key in production and names the variable', () => {
+    expect(problemsOf({ NODE_ENV: 'production' })).toEqual([
+      expect.stringContaining('HD_ENCRYPTION_KEY'),
+    ]);
+  });
+
+  it('requires the key when HD_ENV=real even outside production', () => {
+    expect(problemsOf({ HD_ENV: 'real' })[0]).toContain('HD_ENCRYPTION_KEY');
+  });
+
+  it('lets HD_ENV=sim run without a key even in production', () => {
+    expect(loadConfig({ NODE_ENV: 'production', HD_ENV: 'sim' }).mode).toBe('sim');
+  });
+
+  it.each([
+    ['HD_PORT', 'abc'],
+    ['HD_PORT', '0'],
+    ['HD_PORT', '70000'],
+    ['HD_PORT', '80.5'],
+    ['HD_TIMEZONE', 'Mars/Olympus'],
+    ['HD_LOG_LEVEL', 'loud'],
+    ['HD_ENV', 'staging'],
+    ['HD_ENCRYPTION_KEY', 'short'],
+  ])('rejects invalid %s=%s naming the variable', (name, value) => {
+    const problems = problemsOf({ ...prod, [name]: value });
+    expect(problems.some((p) => p.startsWith(`${name}:`))).toBe(true);
+  });
+
+  it('reports every problem at once', () => {
+    expect(problemsOf({ HD_PORT: 'x', HD_LOG_LEVEL: 'y' })).toHaveLength(2);
+  });
+
+  it('never leaks the received value in the error message', () => {
+    const secret = 'super-secret-not-a-key';
+    try {
+      loadConfig({ NODE_ENV: 'production', HD_ENCRYPTION_KEY: secret });
+      throw new Error('expected loadConfig to throw');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConfigError);
+      expect((err as Error).message).toContain('HD_ENCRYPTION_KEY');
+      expect((err as Error).message).not.toContain(secret);
+    }
+  });
+});
+
+describe('redactConfig', () => {
+  it('hides the encryption key', () => {
+    const redacted = redactConfig(loadConfig(prod));
+    expect(redacted['encryptionKey']).toBe('[redacted]');
+    expect(JSON.stringify(redacted)).not.toContain(KEY);
+  });
+});

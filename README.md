@@ -50,7 +50,7 @@ yarn install
 yarn dev
 ```
 
-O desenvolvimento usa provedores falsos (`HD_ENV=sim`): nenhuma credencial é necessária.
+O desenvolvimento usa provedores falsos (`HD_ENV=sim`): nenhuma credencial é necessária. Em produção o servidor exige `HD_ENCRYPTION_KEY` e não sobe sem ela; todas as variáveis estão em `deploy/.env.example`.
 
 ## Segurança
 
