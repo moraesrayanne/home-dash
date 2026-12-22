@@ -8,11 +8,13 @@ export const RECONNECTING_NOTICE_AFTER_MS = 3_000;
 const WITHOUT_DATA = new Set(['snapshot', 'settings.updated', 'connections.updated']);
 
 /**
- * Whether some screen has data to keep, besides the weather. The screens draw the messages of each module (see
- * `useHomeState`); the snapshot, the settings and the connected accounts do not
- * put anything on them.
+ * Whether some screen has data to keep, besides the weather. The screens draw the messages of each
+ * module (see `useHomeState`) and the tasks of the snapshot; the rest of the snapshot, the settings
+ * and the connected accounts do not put anything on them.
  */
 function hasData(messages: WsClientState['messages']): boolean {
+  const tasks = messages.snapshot?.payload['tasks'];
+  if (typeof tasks === 'object' && tasks !== null && 'data' in tasks && tasks.data) return true;
   return Object.keys(messages).some((type) => !WITHOUT_DATA.has(type));
 }
 

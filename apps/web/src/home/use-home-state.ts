@@ -1,22 +1,30 @@
+import { useGoogleStatus } from '../accounts/index.js';
+import { useTasks, type TaskActions } from '../tasks/index.js';
 import { useDeviceWeather, type LocationStatus } from '../weather/index.js';
 import { useOptionalWsState, type DataMessage } from '../ws/index.js';
-import { resolveClimaState, type CardState, type HomeMode } from './cards/index.js';
+import {
+  resolveClimaState,
+  resolveTarefasState,
+  type CardState,
+  type HomeMode,
+} from './cards/index.js';
 import { useNow } from './use-now.js';
 import { getHomeMode, resolveCardState, type CardId, type CardStates } from './home-mode.js';
 
 // Which hub message feeds each card whose content is not built yet: any message makes it `ready`.
-// Clima is not here: its data is of this device and comes from a request (`weather/`).
-const MESSAGE_OF: Record<Exclude<CardId, 'clima'>, DataMessage['type']> = {
+// Clima is not here (its data is of this device and comes from a request, `weather/`), and neither
+// are the tasks, which have their own store (`tasks/`).
+const MESSAGE_OF: Record<Exclude<CardId, 'clima' | 'tarefas'>, DataMessage['type']> = {
   seuDia: 'calendar.updated',
   spotify: 'player.updated',
   casa: 'device.updated',
-  tarefas: 'tasks.updated',
 };
 
 type HomeState = {
   states: CardStates;
   mode: HomeMode;
   location: LocationStatus;
+  taskActions: TaskActions | undefined;
   onRetry: Partial<Record<CardId, () => void>>;
 };
 
@@ -25,6 +33,8 @@ export function useHomeState(): HomeState {
   const ws = useOptionalWsState();
   const now = useNow();
   const { retry, ...weather } = useDeviceWeather();
+  const tasks = useTasks();
+  const google = useGoogleStatus();
   const connection = ws?.status ?? 'connecting';
   const messages = ws?.messages;
   const of = (id: keyof typeof MESSAGE_OF): CardState => {
@@ -36,12 +46,13 @@ export function useHomeState(): HomeState {
     clima: resolveClimaState(weather, connection),
     spotify: of('spotify'),
     casa: of('casa'),
-    tarefas: of('tarefas'),
+    tarefas: resolveTarefasState(tasks.view, google, connection),
   };
   return {
     states,
     mode: getHomeMode(states, connection, now),
     location: weather.location,
+    taskActions: tasks.actions,
     onRetry: { clima: retry },
   };
 }

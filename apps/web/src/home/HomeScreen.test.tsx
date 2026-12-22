@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from '../screens/HomeScreen.js';
+import { TasksProvider } from '../tasks/index.js';
 import { Header } from '../layout/Header.js';
 import { ToastProvider } from '../notices/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
@@ -48,6 +49,11 @@ const weather: WeatherResponse = {
   simulated: true,
   refreshInMs: 900_000,
 };
+const TASKS = {
+  status: 'ok',
+  fetchedAt: 1,
+  data: [{ id: 'a', title: 'Regar as plantas', done: false }],
+};
 const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
 const cardsOf = () => NAMES.map((name) => screen.getByRole('region', { name }));
 
@@ -68,8 +74,10 @@ function renderHome(state: WsClientState) {
     <WsProvider client={fake.client}>
       <WeatherProvider>
         <ToastProvider>
-          <Header />
-          <HomeScreen />
+          <TasksProvider>
+            <Header />
+            <HomeScreen />
+          </TasksProvider>
         </ToastProvider>
       </WeatherProvider>
     </WsProvider>,
@@ -130,7 +138,7 @@ describe('Início screen', () => {
       'calendar.updated': msg('calendar.updated'),
       'player.updated': msg('player.updated'),
       'device.updated': msg('device.updated'),
-      'tasks.updated': msg('tasks.updated'),
+      'tasks.updated': { type: 'tasks.updated', payload: TASKS, ts: 1 },
     } as never;
     const { set } = renderHome({ status: 'online', messages: all });
     await waitFor(() =>
