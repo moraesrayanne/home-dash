@@ -56,9 +56,28 @@ A página `/fotos/enviar` (`apps/web/src/photos/`) é para o celular, em uma col
 - As fotos vão uma de cada vez. O resumo ("2 de 5 concluídas") fica numa região viva, junto de uma barra de progresso.
 - "Tentar de novo" só aparece quando repetir pode resolver (sem conexão, limite de envios), nunca para um arquivo corrompido.
 
+## Configurações (E5-03)
+
+Em `apps/web/src/settings/`, seguindo o [AzulConfig](azul/AzulConfig.dc.html): menu à esquerda, seção à direita, e no cabeçalho o botão de voltar e o título no lugar da saudação. Cada seção tem endereço: `/configuracoes/aparencia` (a primeira), `/configuracoes/conexoes` e `/configuracoes/sobre`. A engrenagem fica no rodapé de todas as abas.
+
+| Tema | No design | No código | Motivo |
+| --- | --- | --- | --- |
+| Seções | Aparência, Notificações, Casa, PC, Sobre | Aparência, Conexões, Sobre | Só o que já funciona; Conexões não foi desenhada |
+| Temas | três para escolher e o modo noite | só o Azul, como tema atual, sem controle | Floresta e Noite são a E5-04 |
+| Rodapé, à esquerda | "Casa online" e "PC conectado" | vazio | Épicos pausados |
+| Cabeçalho | 104 px, com o nome da casa e a cidade | 64 px, sem eles | O mesmo das outras telas ([`tokens.md`](tokens.md)) |
+| Itens do menu | 52 px | 56 px | Alvo de toque |
+| Título da seção | 24 px | `title-card`, 22 px | Não há token de 24 px |
+
+- **Voltar** leva à última aba aberta; aberta direto pelo endereço, ao Início.
+- **Foco:** vai para o título ao abrir e para a engrenagem ao voltar.
+- **Sobre:** versão do servidor, crédito das fontes de dados (em texto, porque o quiosque não tem como voltar de outro site) e sair, com confirmação.
+- **Sem conexão:** a tela abre e não é esmaecida. Conectar, desconectar e sair ficam desabilitados, com o motivo ao lado.
+- **Seção nova:** acrescente em `settings/paths.ts` e no `router.tsx`, com `SettingsSection` e `SettingsBlock`.
+
 ## Conexões (E6-02)
 
-A página `/conexoes` (`apps/web/src/accounts/`) fica dentro do layout das abas, em uma coluna de até 640 px. O `AzulConfig` não tem uma seção para contas: esta é a proposta, só com tokens e componentes existentes, **a validar com a mantenedora**. Nenhuma aba leva a ela: abre pelo endereço ou pelo aviso do cabeçalho.
+Seção das Configurações (`apps/web/src/accounts/`). O `AzulConfig` não tem uma seção para contas: esta é a proposta, só com tokens e componentes existentes, **a validar com a mantenedora**. O endereço `/conexoes`, para onde o servidor devolve o login do Google, leva a ela com o mesmo aviso.
 
 | Estado | `Chip` | Ação |
 | --- | --- | --- |
@@ -69,7 +88,7 @@ A página `/conexoes` (`apps/web/src/accounts/`) fica dentro do layout das abas,
 
 - **Erro no retorno do Google:** `InlineAlert` `warn` no cartão, com o motivo e o que fazer. Aparece uma vez; o endereço é limpo.
 - **Confirmação:** "Cancelar" ocupa o lugar de "Desconectar", então um toque duplo cancela em vez de confirmar.
-- **Aviso no cabeçalho** (`GoogleNotice`), em todas as abas, só em "Precisa reconectar": `Chip` `warn` "Google desconectado. Reconectar", que leva à página. Dá lugar ao aviso de conexão com o servidor.
+- **Aviso no cabeçalho** (`GoogleNotice`), em todas as abas, só em "Precisa reconectar": `Chip` `warn` "Google desconectado. Reconectar", que leva à seção. Dá lugar ao aviso de conexão com o servidor.
 
 ## Regras que valem para todos
 

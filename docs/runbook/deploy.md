@@ -174,7 +174,7 @@ Deve responder `Account created.`. Depois confira:
 1. No Google Cloud, no cliente OAuth do tipo "Aplicativo da Web", cadastre o endereço de retorno `https://<dominio>/api/connect/google/callback`.
 2. Publique o aplicativo como **Em produção**. Em "Teste", o acesso vence em 7 dias.
 3. Preencha as duas variáveis no `.env` e rode `docker compose up -d --wait`.
-4. Pelo **computador ou celular** (não pelo tablet), abra `https://<dominio>/conexoes` e toque em "Conectar conta".
+4. Pelo **computador ou celular** (não pelo tablet), abra `https://<dominio>/conexoes` (Configurações, Conexões) e toque em "Conectar conta".
 
 ## 9. Atualizar para uma versão nova
 

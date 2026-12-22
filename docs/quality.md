@@ -67,6 +67,10 @@ Encontradas na auditoria de 2026-12-22, cujo registro abaixo continua como foi m
 
 ## Auditorias
 
+### 2026-12-22 (E5-03): Configurações
+
+Conferido no Chrome em 1280x800 e 1534x730, com o servidor simulado. O percurso com Tab segue a ordem da tela, todos os alvos respondem a 27 px do centro e nada invade o vizinho. O contraste foi **calculado** pelos tokens, no ponto mais claro atrás de cada texto, não medido por pixel: o menor é o texto secundário nos blocos, 4,6:1. O axe passa nas três seções (jsdom). Falta um leitor de tela de verdade e o tablet.
+
 ### 2026-12-22 (E8-02): contraste do cartão Clima
 
 Medido por pixel em 1280x800, em sete variações, no ponto mais claro atrás de cada texto. O menor valor é o crédito "Dados: Open-Meteo.com" sobre o brilho do canto: 4,9:1 no calor e 5,7:1 no sol. Os outros textos ficam em 6,5:1 ou mais. Chuva e noite com chuva têm fundo mais escuro, e a neve usa o da neblina.

@@ -14,6 +14,7 @@ import { Root } from './Root.js';
 import { createAppRouter, createTestHistory } from './router.js';
 import { expectNoA11yViolations } from './test/axe.js';
 import { server } from './test/server.js';
+import { SETTINGS_PATHS } from './settings/index.js';
 import { createWsClient } from './ws/index.js';
 
 class FakeSocket {
@@ -168,7 +169,7 @@ describe('route protection', () => {
     const { router } = renderAt(CONNECTIONS_PATH);
     await tryPassword();
     expect(await screen.findByRole('heading', { name: 'Conexões' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(CONNECTIONS_PATH);
+    expect(router.state.location.pathname).toBe(SETTINGS_PATHS.conexoes);
   });
 
   it('a session that ends on the upload page comes back to it after the login', async () => {

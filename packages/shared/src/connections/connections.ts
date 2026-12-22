@@ -29,7 +29,10 @@ export const GoogleDisconnectResponseSchema = z.object({
 });
 export type GoogleDisconnectResponse = z.infer<typeof GoogleDisconnectResponseSchema>;
 
-/** Page of the web app where a connection ends, whatever its result. */
+/**
+ * Address of the web app where a connection ends, whatever its result. It leads to the section
+ * Conexões of the settings.
+ */
 export const CONNECTIONS_PATH = '/conexoes';
 /** Opened as a page (not fetched): answers with a redirect to Google. */
 export const GOOGLE_START_PATH = '/api/connect/google/start';
