@@ -1,5 +1,8 @@
-/** The four states every Início card can be in (DS_07 to DS_11). */
-export type CardStatus = 'loading' | 'empty' | 'error' | 'ready';
+/**
+ * The four states every Início card can be in (DS_07 to DS_11), plus `soon`: a card whose
+ * integration is not built yet. It never waits for data, so it must not look like loading.
+ */
+export type CardStatus = 'loading' | 'empty' | 'error' | 'ready' | 'soon';
 
 /** What `useHomeState` works out for one card. */
 export type CardState<TData = unknown> = { status: CardStatus; data?: TData };

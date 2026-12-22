@@ -23,6 +23,7 @@ export function SpotifyCard({ status, data, mode, onRetry, className }: CardProp
         title: 'Nada tocando',
         description: 'Toque algo no Spotify do celular ou do PC e aparece aqui.',
       }}
+      soon="A música que está tocando e os controles vão aparecer aqui."
       error={{
         title: 'Spotify desconectado',
         description: 'A conta precisa ser conectada de novo para mostrar a música e os controles.',

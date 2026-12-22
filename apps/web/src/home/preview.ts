@@ -29,6 +29,8 @@ function findPreview(search: string, now: number): Preview | null {
   const day = (clima: CardState<ClimaData>): Preview => ({
     states: {
       ...all('ready', clima),
+      spotify: { status: 'soon' },
+      casa: { status: 'soon' },
       seuDia: DIA_SAMPLES['normal']!,
       tarefas: TAREFAS_SAMPLES['normal']!(now),
     },

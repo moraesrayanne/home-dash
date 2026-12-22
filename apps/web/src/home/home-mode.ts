@@ -23,27 +23,14 @@ export type CardStates = Record<Exclude<CardId, 'seuDia' | 'clima' | 'tarefas'>,
   tarefas: CardState<TarefasData>;
 };
 
-/**
- * Status of one card from what the hub sent. With data it is `ready` (also while the socket is
- * down: the screen keeps the last data). Without data it is `error` once the connection is
- * given up (`offline`) and `loading` while there is still hope of getting it.
- */
-export function resolveCardState(
-  hasData: boolean,
-  data: unknown,
-  connection: ConnectionStatus,
-): CardState {
-  if (hasData) return { status: 'ready', data };
-  return { status: connection === 'offline' ? 'error' : 'loading' };
-}
-
 /** Which whole-screen variation applies (precedence: no internet, all loading, night, day). */
 export function getHomeMode(
   states: CardStates,
   connection: ConnectionStatus,
   now: DateInput,
 ): HomeMode {
-  const all = CARD_IDS.map((id) => states[id].status);
+  // A card that is not built yet says nothing about the screen.
+  const all = CARD_IDS.map((id) => states[id].status).filter((s) => s !== 'soon');
   if (connection === 'offline' && all.every((s) => s !== 'ready')) return 'offline';
   if (all.every((s) => s === 'loading')) return 'loading';
   return isNight(now) ? 'night' : 'day';

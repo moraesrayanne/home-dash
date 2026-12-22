@@ -12,6 +12,7 @@ type Case = {
   empty: [title: string, description: string];
   error: [title: string, description: string];
   retry: string;
+  soon: string;
 };
 
 // The cards with real content have their own test files, in their folders.
@@ -26,6 +27,7 @@ const CASES: Case[] = [
       'A conta precisa ser conectada de novo para mostrar a música e os controles.',
     ],
     retry: 'Conectar conta',
+    soon: 'A música que está tocando e os controles vão aparecer aqui.',
   },
   {
     name: 'Sua casa',
@@ -34,6 +36,7 @@ const CASES: Case[] = [
     empty: ['Nenhum dispositivo', 'Adicione lâmpadas e tomadas para controlar a casa daqui.'],
     error: ['Casa indisponível', 'Não foi possível falar com os dispositivos agora.'],
     retry: 'Tentar reconectar',
+    soon: 'As luzes e tomadas vão aparecer aqui.',
   },
 ];
 
@@ -55,6 +58,15 @@ describe.each(CASES)('card $name', (c) => {
     expect(within(region()).getByRole('heading', { name: c.empty[0] })).toBeInTheDocument();
     expect(within(region()).getByText(c.empty[1])).toBeInTheDocument();
     expect(region()).not.toHaveAttribute('aria-busy');
+    await expectNoA11yViolations(container);
+  });
+
+  it('soon: says that the card is not ready yet, without looking like loading', async () => {
+    const { container } = render(<c.Card status="soon" />);
+    expect(within(region()).getByRole('heading', { name: 'Em breve' })).toBeInTheDocument();
+    expect(within(region()).getByText(c.soon)).toBeInTheDocument();
+    expect(region()).not.toHaveAttribute('aria-busy');
+    expect(within(region()).queryByRole('status')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
