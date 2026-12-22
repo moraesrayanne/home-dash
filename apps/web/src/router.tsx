@@ -1,3 +1,4 @@
+import { CONNECTIONS_PATH } from '@hd/shared';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -7,6 +8,7 @@ import {
   useRouterState,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { ConnectionsScreen, parseConnectionsSearch } from './accounts/index.js';
 import { AppLayout } from './layout/AppLayout.js';
 import { VIEW_LABELS, VIEW_PATHS } from './layout/views.js';
 import { UPLOAD_PATH, UploadScreen } from './photos/index.js';
@@ -44,6 +46,13 @@ const routeTree = rootRoute.addChildren([
     component: () => <PlaceholderScreen title={VIEW_LABELS.fotos} />,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: UPLOAD_PATH, component: UploadScreen }),
+  // No tab leads here: it is opened by its address or by the notice in the header.
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: CONNECTIONS_PATH,
+    component: ConnectionsScreen,
+    validateSearch: parseConnectionsSearch,
+  }),
 ]);
 
 // Browser history by default; tests pass a memory history.

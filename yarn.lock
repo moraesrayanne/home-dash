@@ -1257,6 +1257,7 @@ __metadata:
     esbuild: "npm:^0.28.2"
     fastify: "npm:^5.12.10"
     fastify-type-provider-zod: "npm:^7.0.0"
+    msw: "npm:^3.0.13"
     pino: "npm:^10.4.0"
     sharp: "npm:^0.35.6"
     tsx: "npm:^4.23.16"

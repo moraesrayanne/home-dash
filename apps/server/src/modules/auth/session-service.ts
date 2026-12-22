@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { SessionStore } from './ports.js';
+import type { SessionStore, StoredSession } from './ports.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -17,6 +17,8 @@ export interface SessionServiceOptions {
 }
 
 export interface ActiveSession {
+  /** Hash of the token: names the login inside the server, never sent to a client. */
+  id: string;
   deviceLabel: string;
   createdAt: number;
   lastSeen: number;
@@ -57,7 +59,10 @@ export class SessionService {
     this.store.create({ id: hashToken(token), deviceLabel, createdAt: now, lastSeen: now });
     return {
       token,
-      session: this.describe({ deviceLabel, createdAt: now, lastSeen: now }, true),
+      session: this.describe(
+        { id: hashToken(token), deviceLabel, createdAt: now, lastSeen: now },
+        true,
+      ),
     };
   }
 
@@ -69,17 +74,20 @@ export class SessionService {
     if (!stored) return undefined;
 
     const now = this.now();
-    // A negative age (the server clock went back) counts as fresh, never as expired.
-    const idle = now - stored.lastSeen;
-    const age = now - stored.createdAt;
-    if (idle > this.idleMs || age > MAX_SESSION_DAYS * DAY_MS) {
+    if (this.isExpired(stored, now)) {
       this.store.delete(id);
       return undefined;
     }
 
-    const renewed = idle >= TOUCH_INTERVAL_MS;
+    const renewed = now - stored.lastSeen >= TOUCH_INTERVAL_MS;
     if (renewed) this.store.touch(id, now);
     return this.describe({ ...stored, lastSeen: renewed ? now : stored.lastSeen }, renewed);
+  }
+
+  /** Whether a login seen before still holds, without renewing it. */
+  isActive(id: string): boolean {
+    const stored = this.store.find(id);
+    return stored !== undefined && !this.isExpired(stored, this.now());
   }
 
   /** Ends one login. Safe to call with an unknown token. */
@@ -94,11 +102,14 @@ export class SessionService {
     return this.store.deleteAll();
   }
 
-  private describe(
-    s: { deviceLabel: string; createdAt: number; lastSeen: number },
-    renewed: boolean,
-  ): ActiveSession {
+  /** A negative age (the server clock went back) counts as fresh, never as expired. */
+  private isExpired(s: StoredSession, now: number): boolean {
+    return now - s.lastSeen > this.idleMs || now - s.createdAt > MAX_SESSION_DAYS * DAY_MS;
+  }
+
+  private describe(s: StoredSession, renewed: boolean): ActiveSession {
     return {
+      id: s.id,
       deviceLabel: s.deviceLabel,
       createdAt: s.createdAt,
       lastSeen: s.lastSeen,

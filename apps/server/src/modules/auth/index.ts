@@ -8,6 +8,7 @@ export {
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_LENGTH,
 } from './password-policy.js';
+export { readCookie } from './cookies.js';
 export { createAuth } from './routes.js';
 export type { AuthOptions } from './routes.js';
 export { SessionService, MAX_SESSION_DAYS, TOUCH_INTERVAL_MS } from './session-service.js';

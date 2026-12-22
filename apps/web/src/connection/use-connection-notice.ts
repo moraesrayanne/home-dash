@@ -4,12 +4,15 @@ import { useOptionalWsState, type WsClientState } from '../ws/index.js';
 /** A drop shorter than this shows nothing, so a blink of the network does not blink the screen. */
 export const RECONNECTING_NOTICE_AFTER_MS = 3_000;
 
+const WITHOUT_DATA = new Set(['snapshot', 'settings.updated', 'connections.updated']);
+
 /**
  * Whether some screen has data to keep. The screens draw the messages of each module (see
- * `useHomeState`); the snapshot and the settings do not put anything on them yet.
+ * `useHomeState`); the snapshot, the settings and the connected accounts do not
+ * put anything on them.
  */
 function hasData(messages: WsClientState['messages']): boolean {
-  return Object.keys(messages).some((type) => type !== 'snapshot' && type !== 'settings.updated');
+  return Object.keys(messages).some((type) => !WITHOUT_DATA.has(type));
 }
 
 type ConnectionNoticeState = {

@@ -1,3 +1,4 @@
+import { CONNECTIONS_PATH } from '@hd/shared';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { cx } from '../components/cx.js';
 import { useConnectionNotice } from '../connection/index.js';
@@ -13,7 +14,7 @@ export function AppLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const view = viewFromPath(pathname);
   useReportView(view);
-  usePageTitle(VIEW_LABELS[view]);
+  usePageTitle(pathname === CONNECTIONS_PATH ? 'Conexões' : VIEW_LABELS[view]);
   // The last data stays on screen without a connection, but faded: it may be old.
   const { stale } = useConnectionNotice();
 

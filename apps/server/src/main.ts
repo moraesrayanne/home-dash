@@ -12,6 +12,7 @@ import {
   SqliteAgentTokenStore,
   SqliteSessionStore,
 } from './modules/auth/index.js';
+import { GoogleConnection, GoogleOAuthClient, googleModule } from './modules/google/index.js';
 import { PhotoService, photosModule, PhotoStore } from './modules/photos/index.js';
 import { SettingsService, settingsModule } from './modules/settings/index.js';
 import {
@@ -22,7 +23,8 @@ import {
 } from './modules/weather/index.js';
 import { createCacheStore } from './platform/cache/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
-import { openAndMigrate } from './platform/db/index.js';
+import { createAesGcmCipher } from './platform/crypto/index.js';
+import { createCredentialStore, openAndMigrate } from './platform/db/index.js';
 import { createLogger } from './platform/logger/index.js';
 import { IntegrationRunner, type IntegrationSpec } from './platform/scheduler/index.js';
 import { WsHub } from './platform/ws-hub/index.js';
@@ -64,6 +66,19 @@ const settings = new SettingsService(database.db, {
   },
 });
 
+// The calendar (E6-03) and the tasks (E7) ask it for an access token: `google.getAccessToken()`.
+const google = new GoogleConnection({
+  setup:
+    config.google && config.encryptionKey
+      ? {
+          client: new GoogleOAuthClient(config.google),
+          credentials: createCredentialStore(database.db, createAesGcmCipher(config.encryptionKey)),
+        }
+      : undefined,
+  logger,
+  onChange: (status) => hub.broadcast('connections.updated', { google: { status } }),
+});
+
 const weatherProvider =
   config.mode === 'sim'
     ? new FakeWeatherProvider()
@@ -79,7 +94,11 @@ const integrations: IntegrationSpec[] = [
 // which screen a tablet opened.
 const hub: WsHub = new WsHub({
   logger,
-  snapshot: async () => ({ ...(await runner.snapshot()), settings: settings.get() }),
+  snapshot: async () => ({
+    ...(await runner.snapshot()),
+    settings: settings.get(),
+    connections: { google: { status: google.status() } },
+  }),
   onViewChanged: (_client, view) => runner.onViewChanged(view),
 });
 const runner: IntegrationRunner = new IntegrationRunner({
@@ -119,6 +138,10 @@ const app = await buildApp({
     auth.module,
     settingsModule(settings, auth.requireSession),
     photosModule(photos, auth.requireSession),
+    googleModule(google, {
+      requireSession: auth.requireSession,
+      isSessionActive: (id) => sessions.isActive(id),
+    }),
   ],
 });
 app.addHook('onClose', async () => {
@@ -129,4 +152,6 @@ app.addHook('onClose', async () => {
 installGracefulShutdown(app);
 await app.listen({ port: config.port, host: config.host });
 runner.start();
+// Finds out right away about an access that was revoked while the server was off.
+void google.check();
 console.log(`@hd/server ${pkg.version} listening on http://${config.host}:${config.port}`);
