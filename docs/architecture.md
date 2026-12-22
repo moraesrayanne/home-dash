@@ -58,6 +58,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | Servidor → tablet | `device.updated` | Estado novo de uma lâmpada, tomada ou do ar-condicionado |
 | Servidor → tablet | `player.updated` | Música, progresso e estado do Spotify |
 | Servidor → tablet | `pc.metrics`, `pc.status` | Leitura do PC (só com a tela PC aberta) e online/offline |
+| Servidor → tablet | `settings.updated` | Configurações do painel alteradas (também vão no `snapshot`, chave `settings`) |
 | Tablet → servidor | `view.changed` | Tela atual; define o que o servidor precisa atualizar e transmitir |
 | Tablet → servidor | `device.command` | Ligar, desligar, brilho, cor, cena |
 | Tablet → servidor | `task.toggle`, `task.add` | Concluir ou criar tarefa |
