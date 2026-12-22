@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { HttpError, UnreachableError } from '../api/index.js';
 import { Eyebrow, GlassCard, InlineAlert, PillButton, type IconName } from '../components/index.js';
 import { cx, FOCUS_RING } from '../components/cx.js';
+import { usePageTitle } from '../page-title.js';
 import { EyeIcon } from './EyeIcon.js';
 import { useSession } from './session.js';
 import { formatWait, useCountdown } from './use-countdown.js';
@@ -77,6 +78,7 @@ function problemOf(error: unknown): Problem {
  * no login screen; this one only uses the existing components and tokens.
  */
 export function LoginScreen() {
+  usePageTitle('Entrar no painel');
   const { login, expired } = useSession();
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
@@ -140,7 +142,7 @@ export function LoginScreen() {
               onChange={(event) => setPassword(event.target.value)}
               className={cx(
                 'text-subtitle-strong text-text-primary bg-ink-a50 rounded-button box-border h-(--touch-target) w-full border pr-120 pl-16',
-                shown?.invalidField ? 'border-danger' : 'border-white-a28',
+                shown?.invalidField ? 'border-danger' : 'border-white-a60',
                 FOCUS_RING,
               )}
             />

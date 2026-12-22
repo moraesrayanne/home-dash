@@ -5,7 +5,9 @@ type GlassCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   as?: 'div' | 'section' | 'article';
   // Loading state: tells assistive technology the card is being filled, and announces it.
   busy?: boolean;
-  busyLabel?: string;
+  // Hidden while the skeletons move, visible with reduced motion (still blocks alone look like an
+  // empty card). `null` when the card shows its own loading text.
+  busyLabel?: string | null;
   // The padding of a card is 22 px; "none" is for cards that manage their own (a photo).
   padding?: 'card' | 'none';
   children?: ReactNode;
@@ -32,8 +34,11 @@ export function GlassCard({
       )}
       {...rest}
     >
-      {busy ? (
-        <span role="status" className="sr-only">
+      {busy && busyLabel !== null ? (
+        <span
+          role="status"
+          className="text-caption-state text-text-secondary sr-only motion-reduce:not-sr-only"
+        >
           {busyLabel}
         </span>
       ) : null}

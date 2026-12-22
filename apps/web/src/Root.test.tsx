@@ -1,5 +1,5 @@
 import { apiError, type AuthState } from '@hd/shared';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEEP_ALIVE_MS } from './auth/session.js';
@@ -68,6 +68,10 @@ function renderAt(path = '/') {
 }
 
 const passwordField = () => screen.findByLabelText('Senha');
+// The screen focuses the field in an effect, which React may run a moment after the field is in the
+// page: finding the field is not enough, wait for the focus itself.
+const focusedPasswordField = () =>
+  waitFor(() => expect(screen.getByLabelText('Senha')).toHaveFocus());
 const tabBar = () => screen.findByRole('navigation', { name: 'Telas do painel' });
 const enter = () => screen.getByRole('button', { name: /^Entr/ });
 
@@ -103,7 +107,7 @@ describe('route protection', () => {
     await tabBar();
     expect(await screen.findByRole('region', { name: 'Seu dia' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
-    expect(FakeSocket.all).toHaveLength(1);
+    await waitFor(() => expect(FakeSocket.all).toHaveLength(1));
     expect(loginBodies).toEqual([{ password: PASSWORD }]);
   });
 
@@ -113,7 +117,7 @@ describe('route protection', () => {
     await tabBar();
     me = unauthorized;
     act(() => FakeSocket.all[0]!.drop());
-    expect(await passwordField()).toHaveFocus();
+    await focusedPasswordField();
     expect(screen.getByText('Sua sessão terminou')).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     const attempts = FakeSocket.all.length;
@@ -146,6 +150,33 @@ describe('route protection', () => {
     expect(await tabBar()).toBeInTheDocument();
   });
 
+  it('announces the failure at startup in the live region that was already there, under an h1', async () => {
+    let fail: (answer: Response) => void = () => undefined;
+    server.use(
+      http.get('/api/auth/me', () => new Promise<Response>((resolve) => (fail = resolve)), {
+        once: true,
+      }),
+    );
+    const { container } = renderAt();
+    const region = screen.getByRole('status');
+    expect(within(region).getByRole('heading', { level: 1 })).toHaveTextContent('Abrindo o painel');
+    await waitFor(() => expect(document.title).toBe('Abrindo o painel · Central Inteligente'));
+    await expectNoA11yViolations(container);
+
+    me = () => HttpResponse.error();
+    fail(HttpResponse.error());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Sem conexão com o servidor' }),
+    ).toBeInTheDocument();
+    // The same element, and the only one: a region created with its text is often not read.
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent('Sem conexão com o servidor');
+    expect(within(region).getByRole('button', { name: 'Tentar agora' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.title).toBe('Sem conexão com o servidor · Central Inteligente'),
+    );
+  });
+
   it('at startup without a server, says so instead of asking for the password, then recovers', async () => {
     me = () => HttpResponse.error();
     const { container } = renderAt();
@@ -172,7 +203,7 @@ describe('route protection', () => {
 describe('login screen', () => {
   it('starts with the focus in the password field and has no accessibility violations', async () => {
     const { container } = renderAt();
-    expect(await passwordField()).toHaveFocus();
+    await focusedPasswordField();
     await expectNoA11yViolations(container);
   });
 
@@ -189,6 +220,18 @@ describe('login screen', () => {
     // A 401 of the login is not an ended session.
     expect(screen.queryByText('Sua sessão terminou')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('has its own page title, which changes after the login', async () => {
+    renderAt();
+    await waitFor(() => expect(document.title).toBe('Entrar no painel · Central Inteligente'));
+    await tryPassword();
+    await waitFor(() => expect(document.title).toBe('Início · Central Inteligente'));
+  });
+
+  it('draws the border of the field with the token measured in contrast.test.ts', async () => {
+    renderAt();
+    expect(await passwordField()).toHaveClass('border-white-a60');
   });
 
   it('does not call the server with an empty password', async () => {
