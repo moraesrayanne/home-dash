@@ -107,7 +107,12 @@ describe('GET /api/settings', () => {
     expect(text).not.toContain('argon2');
     expect(text).not.toContain('password');
     expect(text).not.toContain('zz.unrelated');
-    expect(Object.keys(JSON.parse(text) as object).sort()).toEqual(['idle', 'intervals', 'pc']);
+    expect(Object.keys(JSON.parse(text) as object).sort()).toEqual([
+      'idle',
+      'intervals',
+      'pc',
+      'tasks',
+    ]);
   });
 
   it('falls back to the default when a stored value is corrupted', async () => {

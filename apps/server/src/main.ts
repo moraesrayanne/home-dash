@@ -28,6 +28,12 @@ import {
 import { PhotoService, photosModule, PhotoStore } from './modules/photos/index.js';
 import { SettingsService, settingsModule } from './modules/settings/index.js';
 import {
+  FakeTaskProvider,
+  GoogleTasksProvider,
+  TASKS_KEY,
+  TaskService,
+} from './modules/tasks/index.js';
+import {
   FakeWeatherProvider,
   OpenMeteoProvider,
   weatherModule,
@@ -72,11 +78,14 @@ const logger = createLogger({ level: config.logLevel });
 
 // Settings are read from the database on every use; a change is pushed to the tablets.
 const settings = new SettingsService(database.db, {
-  onChange: (current) => hub.broadcast('settings.updated', current),
+  onChange: (current) => {
+    hub.broadcast('settings.updated', current);
+    tasks.onListChosen(current.tasks.listId);
+  },
 });
 
-/** Integrations that read the Google account. The tasks (E7) join here. */
-const googleKeys = [CALENDAR_KEY];
+/** Integrations that read the Google account. */
+const googleKeys = [CALENDAR_KEY, TASKS_KEY];
 const google = new GoogleConnection({
   setup:
     config.google && config.encryptionKey
@@ -105,6 +114,19 @@ const weather = new WeatherService({
   logger,
 });
 const googleApi = new GoogleApi(google);
+const tasks: TaskService = new TaskService({
+  provider: simulated
+    ? new FakeTaskProvider()
+    : new GoogleTasksProvider(googleApi, {
+        listId: () => settings.get().tasks.listId,
+        logger,
+      }),
+  intervalMs: () => settings.get().intervals.tasksSeconds * 1000,
+  listId: settings.get().tasks.listId,
+  runner: () => runner,
+  notify: (client, notice) => void hub.notify(client, notice),
+  logger,
+});
 // The module epics add their integrations to this list.
 const integrations: IntegrationSpec[] = [
   calendarIntegration({
@@ -114,6 +136,7 @@ const integrations: IntegrationSpec[] = [
     intervalMs: () => settings.get().intervals.calendarSeconds * 1000,
     logger,
   }),
+  tasks.integration(),
 ];
 // The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
 // which screen a tablet opened.
@@ -125,6 +148,10 @@ const hub: WsHub = new WsHub({
     connections: { google: { status: google.status() } },
   }),
   onViewChanged: (_client, view) => runner.onViewChanged(view),
+  onMessage: (client, message) => {
+    if (message.type === 'task.toggle') tasks.toggle(client, message.payload);
+    else if (message.type === 'task.add') tasks.add(client, message.payload);
+  },
 });
 const runner: IntegrationRunner = new IntegrationRunner({
   integrations,

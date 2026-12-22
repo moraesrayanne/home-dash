@@ -59,6 +59,25 @@ describe('ws contract', () => {
     expect(accepts(device)).toBe(false);
   });
 
+  it('carries the whole list of tasks in tasks.updated', () => {
+    const accepts = (payload: unknown) =>
+      ServerMessageSchema.safeParse({ type: 'tasks.updated', payload, ts: 1 }).success;
+    const task = { id: 't1', title: 'Comprar pao', done: false };
+    expect(accepts({ status: 'ok', fetchedAt: 1, data: [task] })).toBe(true);
+    expect(accepts({ status: 'error', fetchedAt: null, data: null, cause: 'timeout' })).toBe(true);
+    expect(accepts({ status: 'ok', fetchedAt: 1, data: [{ ...task, title: '' }] })).toBe(false);
+    expect(accepts([task])).toBe(false);
+  });
+
+  it('takes a task.add with or without a commandId', () => {
+    const accepts = (payload: unknown) =>
+      TabletMessageSchema.safeParse({ type: 'task.add', payload, ts: 1 }).success;
+    expect(accepts({ title: 'x' })).toBe(true);
+    expect(accepts({ title: 'x', commandId: '3f0c9a52-0000-4000-8000-000000000000' })).toBe(true);
+    expect(accepts({ title: 'x', commandId: 'short' })).toBe(false);
+    expect(accepts({ title: 'x'.repeat(501) })).toBe(false);
+  });
+
   it('validates the notice message', () => {
     const ok = createMessage('notice', { level: 'warn', text: 'Cena Relaxar acionada' }, 1);
     expect(ServerMessageSchema.safeParse(ok).success).toBe(true);

@@ -646,3 +646,49 @@ describe('refreshOn and a changing interval', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('values changed by a write', () => {
+  it('update replaces the value here and in the cache, keeping its age and status', async () => {
+    await tablet();
+    let works = true;
+    const runner = makeRunner([
+      mainSpec(() => (works ? Promise.resolve('read') : Promise.reject(new Error('down')))),
+    ]);
+    runner.update('calendar', 'too early');
+    expect(runner.get('calendar')).toBeUndefined();
+    runner.start();
+    await clock.advance(0);
+    const { fetchedAt } = runner.get('calendar')!;
+    works = false;
+    await clock.advance(MIN);
+    await runner.runNow('calendar');
+
+    runner.update('calendar', 'written');
+    expect(sent.at(-1)!.payload).toMatchObject({ status: 'stale', data: 'written', fetchedAt });
+    expect(createCacheStore(handle.db).get('calendar')).toEqual({ value: 'written', fetchedAt });
+
+    await runner.stop();
+    runner.update('calendar', 'too late');
+    expect(runner.get('calendar')!.data).toBe('written');
+  });
+
+  it('accept has the last word on a read, unless the read was discarded', async () => {
+    const accept = vi.fn((value: unknown) => `${String(value)}!`);
+    const onForget = vi.fn();
+    let answer!: (value: string) => void;
+    const runner = makeRunner([
+      mainSpec(() => new Promise((resolve) => (answer = resolve)), { accept, onForget }),
+    ]);
+    runner.start();
+    await clock.advance(0);
+    const old = answer;
+    void runner.restart('calendar');
+    await clock.flush();
+    expect(onForget).toHaveBeenCalledTimes(1);
+    old('old');
+    answer('new');
+    await clock.flush();
+    expect(accept.mock.calls).toEqual([['new']]);
+    expect(runner.get('calendar')!.data).toBe('new!');
+  });
+});
