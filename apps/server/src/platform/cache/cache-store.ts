@@ -38,3 +38,10 @@ export function createCacheStore(db: Db): CacheStore {
     },
   };
 }
+
+/** Keeps nothing between restarts. */
+export const noCache: CacheStore = {
+  get: () => undefined,
+  set: () => undefined,
+  delete: () => undefined,
+};

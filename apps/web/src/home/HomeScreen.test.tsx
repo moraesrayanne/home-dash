@@ -114,31 +114,41 @@ describe('Início screen', () => {
   });
 
   it('a failing card does not take the others down', () => {
-    // Only the calendar has data; the connection is given up, so the others fail.
+    // Only the tasks have data; the connection is given up, so the others fail.
     renderHome({
       status: 'offline',
-      messages: { 'calendar.updated': msg('calendar.updated') } as never,
+      messages: { 'tasks.updated': msg('tasks.updated') } as never,
     });
-    const [seuDia, ...others] = cardsOf();
-    expect(seuDia!.getAttribute('data-status')).toBe('ready');
+    const cards = cardsOf();
+    const tasks = cards.pop();
+    const others = cards;
+    expect(tasks!.getAttribute('data-status')).toBe('ready');
     expect(others.map((c) => c.getAttribute('data-status'))).toEqual(Array(4).fill('error'));
   });
 
   it('keeps the last data when the connection drops and shows it again when it returns', async () => {
     server.use(http.post(WEATHER_PATH, () => HttpResponse.json(weather)));
     const all = {
-      'calendar.updated': msg('calendar.updated'),
       'player.updated': msg('player.updated'),
       'device.updated': msg('device.updated'),
       'tasks.updated': msg('tasks.updated'),
     } as never;
     const { set } = renderHome({ status: 'online', messages: all });
+    // Seu dia is not fed yet (E6-04).
+    const expected = ['loading', 'ready', 'ready', 'ready', 'ready'];
     await waitFor(() =>
-      expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready')),
+      expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(expected),
     );
     act(() => set({ status: 'reconnecting', messages: all }));
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(expected);
     expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument();
+  });
+
+  it('Seu dia stays as it was when the calendar arrives: its content comes in E6-04', () => {
+    const messages = { 'calendar.updated': msg('calendar.updated') } as never;
+    renderHome({ status: 'online', messages });
+    expect(cardsOf()[0]).toHaveAttribute('data-status', 'loading');
+    expect(screen.queryByText('Conteúdo em construção.')).not.toBeInTheDocument();
   });
 
   it('Clima gets its data from its own request, and the other cards wait for theirs', async () => {
@@ -164,13 +174,13 @@ describe('Início screen', () => {
 
   it('night (InicioFull_Noite): marks the grid as night by the Sao Paulo hour', () => {
     vi.setSystemTime(new Date(NIGHT));
-    const all = { 'calendar.updated': msg('calendar.updated') } as never;
+    const all = { 'tasks.updated': msg('tasks.updated') } as never;
     const { container } = renderHome({ status: 'online', messages: all });
     expect(container.querySelector('[data-mode="night"]')).not.toBeNull();
   });
 
   it('day: marks the grid as day', () => {
-    const all = { 'calendar.updated': msg('calendar.updated') } as never;
+    const all = { 'tasks.updated': msg('tasks.updated') } as never;
     const { container } = renderHome({ status: 'online', messages: all });
     expect(container.querySelector('[data-mode="day"]')).not.toBeNull();
   });

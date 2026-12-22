@@ -16,6 +16,7 @@ export type IntegrationStatus = z.infer<typeof IntegrationStatusSchema>;
 /**
  * Short reason codes. Never the provider's own error text, which may carry response data.
  * `not_configured` comes with `error` and no data although nothing failed: a setting is missing.
+ * `needs_reauth`: the account ended the access; only the user, connecting again, can fix it.
  * `rate_limited` is our own limit of calls to a provider, not an answer from it.
  */
 export const INTEGRATION_CAUSES = [
@@ -24,6 +25,7 @@ export const INTEGRATION_CAUSES = [
   'circuit_open',
   'expired',
   'not_configured',
+  'needs_reauth',
   'rate_limited',
 ] as const;
 export const IntegrationCauseSchema = z.enum(INTEGRATION_CAUSES);

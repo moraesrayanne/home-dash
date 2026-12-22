@@ -1,10 +1,11 @@
 import {
-  CalendarEventSchema,
+  AgendaSchema,
   DeviceSchema,
   NowPlayingSchema,
   PLAYER_ACTIONS,
   TaskSchema,
   WeatherSchema,
+  eventBounds,
   type DeviceCommand,
 } from '@hd/shared';
 import { describe, expect, it } from 'vitest';
@@ -40,16 +41,17 @@ export function describeCalendarProviderContract(
 ): void {
   describe(`CalendarProvider contract: ${name}`, () => {
     it('returns valid events sorted by start', async () => {
-      const events = await create().listEvents(busyRange);
-      expect(events.length).toBeGreaterThan(0);
-      for (const e of events) expect(CalendarEventSchema.safeParse(e).success, e.id).toBe(true);
-      const starts = events.map((e) => Date.parse(e.start));
+      const agenda = await create().listEvents(busyRange);
+      expect(AgendaSchema.safeParse(agenda).error).toBeUndefined();
+      expect(agenda.events.length).toBeGreaterThan(0);
+      expect(new Set(agenda.events.map((e) => e.id)).size).toBe(agenda.events.length);
+      const starts = agenda.events.map((e) => eventBounds(e).start);
       expect(starts).toEqual([...starts].sort((a, b) => a - b));
     });
 
     it('returns an empty list for a range with no events', async () => {
       const far = { from: new Date('1990-01-01T00:00:00Z'), to: new Date('1990-01-02T00:00:00Z') };
-      expect(await create().listEvents(far)).toEqual([]);
+      expect(await create().listEvents(far)).toEqual({ events: [], partial: false });
     });
   });
 }

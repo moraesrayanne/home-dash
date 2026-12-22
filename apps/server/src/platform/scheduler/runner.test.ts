@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import type { IntegrationState, View } from '@hd/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTaskProvider } from '../../modules/tasks/providers/fake-task-provider.js';
+import { ReauthRequiredError } from '../../core/index.js';
 import { FakeTimers } from '../../test/fake-timers.js';
 import { createCacheStore } from '../cache/index.js';
 import { openAndMigrate, type DbHandle } from '../db/index.js';
@@ -551,5 +552,97 @@ describe('view window', () => {
     await t.setView('home'); // would refresh a healthy integration; this one waits its backoff
     await clock.advance(0);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('account changes', () => {
+  const cached = () => createCacheStore(handle.db).get('calendar');
+
+  it('restart erases the value at once and ignores the run of the previous account', async () => {
+    await tablet();
+    const answers: Array<(value: unknown) => void> = [];
+    const runner = makeRunner([mainSpec(() => new Promise((resolve) => answers.push(resolve)))]);
+    runner.start();
+    await clock.advance(0);
+    answers[0]!('first');
+    await clock.flush();
+    expect(cached()?.value).toBe('first');
+
+    void runner.runNow('calendar');
+    await clock.flush();
+    const restarted = runner.restart('calendar');
+    expect(runner.get('calendar')).toBeUndefined();
+    expect(cached()).toBeUndefined();
+    await clock.flush();
+    answers[1]!('of the old account');
+    await clock.flush();
+    expect(runner.get('calendar')).toBeUndefined();
+
+    answers[2]!('of the new account');
+    await restarted;
+    expect(runner.get('calendar')).toMatchObject({ status: 'ok', data: 'of the new account' });
+    expect(sent.map((m) => m.payload.data)).toEqual(['first', 'of the new account']);
+    expect(clock.pending).toBe(1); // a single schedule, not one for each run
+  });
+
+  it('restart after stop only erases', async () => {
+    const fetch = vi.fn(() => Promise.resolve(1));
+    const runner = makeRunner([mainSpec(fetch)]);
+    runner.start();
+    await clock.advance(0);
+    await runner.stop();
+    await runner.restart('calendar');
+    expect(cached()).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the last value as needs_reauth, without backing off or opening the circuit', async () => {
+    let ended = false;
+    const fetch = vi.fn(() =>
+      ended ? Promise.reject(new ReauthRequiredError()) : Promise.resolve({ t: 1 }),
+    );
+    const runner = makeRunner([mainSpec(fetch, { intervalMs: MIN })]);
+    runner.start();
+    await clock.advance(0);
+    ended = true;
+    await clock.advance(10 * MIN);
+    expect(runner.get('calendar')).toMatchObject({
+      status: 'stale',
+      cause: 'needs_reauth',
+      data: { t: 1 },
+    });
+    expect(fetch).toHaveBeenCalledTimes(11);
+  });
+});
+
+describe('refreshOn and a changing interval', () => {
+  it('polls on every screen and also refreshes when one opens', async () => {
+    const screen = await tablet();
+    const fetch = vi.fn(() => Promise.resolve(1));
+    const runner = makeRunner([mainSpec(fetch, { refreshOn: ['agenda'], intervalMs: MIN })]);
+    runner.start();
+    await clock.advance(0);
+    await clock.advance(MIN);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await clock.advance(30_000);
+    await screen.setView('pc');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await screen.setView('agenda');
+    await clock.flush();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('follows an interval that changes', async () => {
+    let interval = MIN;
+    const fetch = vi.fn(() => Promise.resolve(1));
+    const runner = makeRunner([mainSpec(fetch, { intervalMs: () => interval })]);
+    runner.start();
+    await clock.advance(0);
+    interval = 5 * MIN;
+    await clock.advance(MIN);
+    await clock.advance(4 * MIN);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await clock.advance(MIN);
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 });

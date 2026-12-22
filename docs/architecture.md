@@ -38,7 +38,7 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 
 | Integração | Autenticação | Atualização | Cache |
 | --- | --- | --- | --- |
-| Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Últimos 14 dias de eventos |
+| Google Calendar (agenda e aniversários) | OAuth, app publicado "Em produção" | Consulta a cada 5 min e ao abrir a tela Agenda | Eventos de 14 dias atrás até 7 dias à frente |
 | Google Tasks | OAuth (mesmo login) | A cada 2 min; ao marcar uma tarefa, grava na hora | Lista atual |
 | Open-Meteo (clima) | Sem chave | Quando um aparelho pede, no máximo a cada 15 min por lugar | Clima atual, máxima, mínima, sol e 12 h a partir da hora atual |
 | Spotify | OAuth, modo Development | Consulta a cada ~3 s enquanto o Spotify toca e o Início está visível | Última música |
@@ -46,6 +46,18 @@ Os intervalos são propostas iniciais, ajustáveis por configuração.
 | Ar-condicionado (ConnectLife) | Conta ConnectLife | Igual à Tuya, após o teste do aparelho | Estado do aparelho |
 | Agente do PC | Token no cabeçalho, só pelo Tailscale | Envio de ~1 s | Última leitura; PC offline após ~5 s sem mensagens |
 | Fotos | Pasta no servidor | Lista lida ao abrir a tela Fotos | Foto em até 1920 px e miniatura em até 480 px |
+
+Agenda (Google Calendar, E6-03, `apps/server/src/modules/calendar`):
+
+- **Quais calendários:** os marcados como visíveis no Google Agenda (`selected`, e não ocultos), com permissão de leitura dos detalhes. Para tirar ou pôr um calendário no painel, basta marcar ou desmarcar no Google.
+- **Quais eventos:** de 14 dias atrás até 7 dias à frente, em dias inteiros de São Paulo, com as repetições já abertas pela API. Ficam de fora os cancelados, os que a usuária recusou, o "local de trabalho" e os aniversários (que são do E9).
+- **O que vai para o web:** `{ events, partial }`. Cada evento tem `id` (um resumo sem significado), `title`, `start`, `end`, `allDay`, `location` (opcional: o lugar ou o nome do serviço, como "Google Meet") e `calendar` (`name`, `color`). Descrição, participantes e links nem são pedidos ao Google; links e e-mails escritos no título, no local ou no nome do calendário são retirados. O id de um calendário é um e-mail e nunca sai do servidor.
+- **Dia inteiro:** `start` e `end` são datas (`AAAA-MM-DD`, fim exclusivo). `eventBounds`, em `shared`, dá o início e o fim em milissegundos para os dois tipos.
+- **Tamanho:** o tablet recusa mensagens acima de 64 KB, então a agenda ocupa no máximo 60% disso. Se não couber, saem primeiro os eventos passados mais antigos.
+- **Falhas:** um calendário que falha fica de fora e a resposta vai com `partial: true`. Sem conta: `error` com `not_configured`. Acesso encerrado: último valor com `needs_reauth`. Rede ou cota: último valor, `stale`. Um 401 renova o token uma vez; fora isso, nada é repetido antes da próxima consulta.
+- **Troca de conta:** conectar e desconectar apagam na hora a agenda da memória e do cache, e uma consulta em andamento é descartada (`IntegrationRunner.restart`).
+- **Cache:** a tabela `cache` guarda só o que vai para o web, sem criptografia. Cada consulta substitui a anterior; desconectar apaga. Com o acesso encerrado ou sem rede, o último valor fica até reconectar ou desconectar. No modo simulado nada é guardado.
+- **Para as tarefas (E7-01):** o caminho é o mesmo: `GoogleApi` (token, 401 e erros), uma `IntegrationSpec` e a chave dela em `googleKeys`, no `main.ts`.
 
 Clima (Open-Meteo):
 
@@ -65,7 +77,8 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | Direção | `type` | Conteúdo |
 | --- | --- | --- |
 | Servidor → tablet | `snapshot` | Estado completo de todos os módulos, enviado ao conectar |
-| Servidor → tablet | `calendar.updated`, `tasks.updated` | Módulo atualizado |
+| Servidor → tablet | `calendar.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com `{ events, partial }` em `data` (também vai no `snapshot`, chave `calendar`) |
+| Servidor → tablet | `tasks.updated` | Módulo atualizado |
 | Servidor → tablet | `device.updated` | Estado da integração (`status`, `fetchedAt`, `cause`) com a lista completa de dispositivos em `data`; o tablet guarda só a última mensagem de cada tipo |
 | Servidor → tablet | `player.updated` | Música, progresso e estado do Spotify |
 | Servidor → tablet | `pc.metrics`, `pc.status` | Leitura do PC (só com a tela PC aberta) e online/offline |
