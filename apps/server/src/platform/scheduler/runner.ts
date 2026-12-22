@@ -10,6 +10,7 @@ import {
   DEFAULT_STALE_AFTER_INTERVALS,
   DEFAULT_TIMEOUT_MS,
   NotConfiguredError,
+  ReauthRequiredError,
   circuitState,
   deriveStatus,
   nextDelayMs,
@@ -30,10 +31,12 @@ export interface IntegrationSpec<T = unknown> {
   message: IntegrationMessageType;
   /** Fetches fresh data. `signal` aborts on timeout and on shutdown; ignoring it is allowed. */
   fetch(signal: AbortSignal): Promise<T>;
-  /** Time between the end of one run and the start of the next. */
-  intervalMs: number;
+  /** Time between the end of one run and the start of the next. A function follows the settings. */
+  intervalMs: number | (() => number);
   /** When set, polls only while a tablet shows one of these screens (`view.changed`). */
   views?: readonly View[];
+  /** Opening one of these screens refreshes the value, without limiting the polling. Default: `views`. */
+  refreshOn?: readonly View[];
   /** Per-attempt timeout. */
   timeoutMs?: number;
   /** A value older than this is `stale` even without failures. Default: 3 intervals. */
@@ -210,11 +213,26 @@ export class IntegrationRunner {
     return this.run(rt);
   }
 
+  /**
+   * Forgets the value, here and in the cache, and fetches again: the account behind it changed,
+   * so nothing of the previous one may stay. A run in progress is aborted and its result ignored.
+   */
+  restart(key: string): Promise<void> {
+    const rt = this.runtimes.get(key);
+    if (!rt) return Promise.reject(new Error(`unknown integration: ${key}`));
+    rt.abort?.abort(new StoppedError());
+    rt.abort = undefined;
+    rt.inflight = undefined;
+    rt.lastFailed = false;
+    this.forget(rt);
+    return this.running ? this.run(rt) : Promise.resolve();
+  }
+
   /** Hub hook: a tablet opened `view`; refresh what that screen shows, unless it just ran. */
   onViewChanged(view: View): void {
     if (!this.running) return;
     for (const rt of this.runtimes.values()) {
-      if (!rt.spec.views?.includes(view)) continue;
+      if (!(rt.spec.refreshOn ?? rt.spec.views)?.includes(view)) continue;
       // Never skip the backoff: a failing integration waits for its own schedule.
       if (rt.inflight || rt.failures > 0) continue;
       if (this.now() - rt.lastAttemptAt < this.minRefreshGapMs) continue;
@@ -238,7 +256,7 @@ export class IntegrationRunner {
       if (!this.running) return;
       // Nobody is looking at this screen: do not call the API, check again later.
       if (!this.visible(rt.spec)) {
-        this.schedule(rt, rt.spec.intervalMs);
+        this.schedule(rt, intervalOf(rt.spec));
         return;
       }
       void this.run(rt);
@@ -247,11 +265,15 @@ export class IntegrationRunner {
 
   private run(rt: Runtime): Promise<void> {
     // No overlap: a second request joins the run in progress.
-    rt.inflight ??= this.attempt(rt).finally(() => {
+    if (rt.inflight) return rt.inflight;
+    const run = this.attempt(rt).finally(() => {
+      // A restart may have put another run in its place.
+      if (rt.inflight !== run) return;
       rt.inflight = undefined;
       rt.abort = undefined;
     });
-    return rt.inflight;
+    rt.inflight = run;
+    return run;
   }
 
   private async attempt(rt: Runtime): Promise<void> {
@@ -260,6 +282,8 @@ export class IntegrationRunner {
     rt.lastAttemptAt = started;
     const abort = new AbortController();
     rt.abort = abort;
+    /** False after a stop or a restart: whatever this run brings is not wanted anymore. */
+    const current = () => this.running && rt.abort === abort;
     const timeout = this.timers.setTimer(
       () => abort.abort(new TimeoutError()),
       spec.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -275,19 +299,20 @@ export class IntegrationRunner {
         Promise.resolve().then(() => spec.fetch(abort.signal)),
         aborted,
       ]);
-      if (!this.running) return;
+      if (!current()) return;
       // Aborted after the value arrived but before this line: the value is not wanted anymore.
       abort.signal.throwIfAborted();
       this.succeed(rt, data ?? null, started);
     } catch (err) {
-      if (!this.running) return;
+      if (!current()) return;
       if (err instanceof NotConfiguredError) this.drop(rt, 'not_configured');
+      else if (err instanceof ReauthRequiredError) this.hold(rt, 'needs_reauth');
       else this.fail(rt, err, started);
     } finally {
       this.timers.clearTimer(timeout);
       if (onAbort) abort.signal.removeEventListener('abort', onAbort);
     }
-    this.schedule(rt, nextDelayMs(spec.intervalMs, rt.failures, this.policy, this.random()));
+    this.schedule(rt, nextDelayMs(intervalOf(spec), rt.failures, this.policy, this.random()));
   }
 
   private succeed(rt: Runtime, data: unknown, started: number): void {
@@ -332,18 +357,32 @@ export class IntegrationRunner {
 
   /** Forgets the value, here and in the cache, and tells the tablets why there is none. */
   private drop(rt: Runtime, cause: IntegrationCause): void {
-    rt.data = null;
-    rt.fetchedAt = null;
+    this.forget(rt);
+    rt.lastFailed = true;
+    rt.cause = cause;
+    this.logger?.info({ key: rt.spec.key, cause }, 'integration value dropped');
+    this.publish(rt);
+  }
+
+  /** Keeps the last value and says why it stopped updating. Only the user can fix the cause. */
+  private hold(rt: Runtime, cause: IntegrationCause): void {
     rt.failures = 0;
     rt.lastFailed = true;
     rt.cause = cause;
+    this.logger?.warn({ key: rt.spec.key, cause }, 'integration on hold');
+    this.publish(rt);
+  }
+
+  private forget(rt: Runtime): void {
+    rt.data = null;
+    rt.fetchedAt = null;
+    rt.failures = 0;
+    rt.cause = undefined;
     try {
       this.cache.delete(rt.spec.key);
     } catch (err) {
       this.logger?.warn({ key: rt.spec.key, errorName: errorName(err) }, 'cache delete failed');
     }
-    this.logger?.info({ key: rt.spec.key, cause }, 'integration value dropped');
-    this.publish(rt);
   }
 
   private publish(rt: Runtime): void {
@@ -364,11 +403,14 @@ export class IntegrationRunner {
       lastAttemptFailed: rt.lastFailed,
       ...(rt.cause ? { failureCause: rt.cause } : {}),
       ageMs: hasData ? this.now() - rt.fetchedAt! : 0,
-      staleAfterMs: rt.spec.staleAfterMs ?? rt.spec.intervalMs * DEFAULT_STALE_AFTER_INTERVALS,
+      staleAfterMs: rt.spec.staleAfterMs ?? intervalOf(rt.spec) * DEFAULT_STALE_AFTER_INTERVALS,
     });
     return { status, fetchedAt: rt.fetchedAt, data: rt.data, ...(cause ? { cause } : {}) };
   }
 }
+
+const intervalOf = ({ intervalMs }: IntegrationSpec): number =>
+  typeof intervalMs === 'function' ? intervalMs() : intervalMs;
 
 function errorName(err: unknown): string {
   return err instanceof Error ? err.name : 'unknown';

@@ -12,7 +12,19 @@ import {
   SqliteAgentTokenStore,
   SqliteSessionStore,
 } from './modules/auth/index.js';
-import { GoogleConnection, GoogleOAuthClient, googleModule } from './modules/google/index.js';
+import {
+  CALENDAR_KEY,
+  calendarIntegration,
+  FakeCalendarProvider,
+  GoogleCalendarProvider,
+} from './modules/calendar/index.js';
+import {
+  followGoogleAccount,
+  GoogleApi,
+  GoogleConnection,
+  GoogleOAuthClient,
+  googleModule,
+} from './modules/google/index.js';
 import { PhotoService, photosModule, PhotoStore } from './modules/photos/index.js';
 import { SettingsService, settingsModule } from './modules/settings/index.js';
 import {
@@ -21,7 +33,7 @@ import {
   weatherModule,
   WeatherService,
 } from './modules/weather/index.js';
-import { createCacheStore } from './platform/cache/index.js';
+import { createCacheStore, noCache } from './platform/cache/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
 import { createAesGcmCipher } from './platform/crypto/index.js';
 import { createCredentialStore, openAndMigrate } from './platform/db/index.js';
@@ -63,7 +75,8 @@ const settings = new SettingsService(database.db, {
   onChange: (current) => hub.broadcast('settings.updated', current),
 });
 
-// The calendar (E6-03) and the tasks (E7) ask it for an access token: `google.getAccessToken()`.
+/** Integrations that read the Google account. The tasks (E7) join here. */
+const googleKeys = [CALENDAR_KEY];
 const google = new GoogleConnection({
   setup:
     config.google && config.encryptionKey
@@ -73,7 +86,10 @@ const google = new GoogleConnection({
         }
       : undefined,
   logger,
-  onChange: (status) => hub.broadcast('connections.updated', { google: { status } }),
+  onChange: (status) => {
+    hub.broadcast('connections.updated', { google: { status } });
+    followGoogleAccount(runner, googleKeys, status);
+  },
 });
 
 // Not an integration of the runner: each device asks for the weather of its own place.
@@ -88,8 +104,17 @@ const weather = new WeatherService({
   intervalMs: () => settings.get().intervals.weatherSeconds * 1000,
   logger,
 });
+const googleApi = new GoogleApi(google);
 // The module epics add their integrations to this list.
-const integrations: IntegrationSpec[] = [];
+const integrations: IntegrationSpec[] = [
+  calendarIntegration({
+    provider: simulated
+      ? new FakeCalendarProvider()
+      : new GoogleCalendarProvider(googleApi, logger),
+    intervalMs: () => settings.get().intervals.calendarSeconds * 1000,
+    logger,
+  }),
+];
 // The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
 // which screen a tablet opened.
 const hub: WsHub = new WsHub({
@@ -103,7 +128,8 @@ const hub: WsHub = new WsHub({
 });
 const runner: IntegrationRunner = new IntegrationRunner({
   integrations,
-  cache: createCacheStore(database.db),
+  // Invented data must not be there when the same database is opened in the real mode.
+  cache: simulated ? noCache : createCacheStore(database.db),
   hub,
   logger,
 });

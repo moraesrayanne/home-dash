@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CalendarEventSchema, DeviceCommandSchema, NowPlayingSchema, TaskSchema } from './index.js';
+import {
+  eventBounds,
+  CalendarEventSchema,
+  DeviceCommandSchema,
+  NowPlayingSchema,
+  TaskSchema,
+} from './index.js';
 
 describe('domain schemas', () => {
   it('accepts timed and all-day events, and rejects mixed shapes', () => {
-    const base = { id: 'e1', title: 'X' };
+    const base = { id: 'e1', title: 'X', calendar: { name: 'Pessoal', color: '#6fd3c2' } };
     const timed = {
       ...base,
       allDay: false,
@@ -17,6 +23,15 @@ describe('domain schemas', () => {
       CalendarEventSchema.safeParse({ ...allDay, start: '2026-12-22T10:00:00Z' }).success,
     ).toBe(false);
     expect(CalendarEventSchema.safeParse({ ...timed, start: '2026-12-22' }).success).toBe(false);
+  });
+
+  it('gives the bounds of an all-day event at the Sao Paulo midnights', () => {
+    expect(eventBounds({ allDay: true, start: '2026-12-22', end: '2026-12-24' })).toEqual({
+      start: Date.parse('2026-12-22T03:00:00Z'),
+      end: Date.parse('2026-12-24T03:00:00Z'),
+    });
+    const timed = { start: '2026-12-22T10:00:00Z', end: '2026-12-22T11:00:00Z' };
+    expect(eventBounds({ allDay: false, ...timed }).start).toBe(Date.parse(timed.start));
   });
 
   it('validates tasks', () => {

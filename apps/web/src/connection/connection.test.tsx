@@ -3,13 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { createAppRouter, createTestHistory } from '../router.js';
 import { ToastProvider } from '../notices/index.js';
+import { TasksProvider } from '../tasks/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
 import { OFFLINE_AFTER_MS } from '../ws/client.js';
 import { createWsClient, WsProvider } from '../ws/index.js';
 import { RECONNECTING_NOTICE_AFTER_MS } from './use-connection-notice.js';
 import { RELOAD_AFTER_MS, useOutageRecovery } from './use-outage-recovery.js';
 
-const calendarState = () => ({ status: 'ok', fetchedAt: Date.now(), data: [] });
+const tasksState = () => ({
+  status: 'ok',
+  fetchedAt: Date.now(),
+  data: [{ id: 'a', title: 'Regar as plantas', done: false }],
+});
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -72,7 +77,9 @@ describe('connection notice', () => {
     const view = render(
       <WsProvider client={newClient()}>
         <ToastProvider>
-          <App router={router} />
+          <TasksProvider>
+            <App router={router} />
+          </TasksProvider>
         </ToastProvider>
       </WsProvider>,
     );
@@ -87,7 +94,7 @@ describe('connection notice', () => {
 
   it('says nothing while online, and does not blink on a short drop', async () => {
     await renderPanel();
-    act(() => last().receive('calendar.updated', calendarState()));
+    act(() => last().receive('tasks.updated', tasksState()));
     expect(notice()).toBeEmptyDOMElement();
     act(() => last().drop());
     await pass(RECONNECTING_NOTICE_AFTER_MS - 1);
@@ -100,8 +107,8 @@ describe('connection notice', () => {
 
   it('goes reconnecting, offline and back by itself, keeping the last data on screen', async () => {
     await renderPanel();
-    act(() => last().receive('calendar.updated', calendarState()));
-    const seuDia = () => screen.getByRole('region', { name: 'Seu dia' });
+    act(() => last().receive('tasks.updated', tasksState()));
+    const tasks = () => screen.getByRole('region', { name: 'Para hoje' });
     serverDown();
     await pass(RECONNECTING_NOTICE_AFTER_MS);
     expect(notice()).toHaveTextContent('Reconectando ao servidor');
@@ -112,12 +119,12 @@ describe('connection notice', () => {
     expect(notice()).not.toHaveTextContent('Reconectando'); // one notice for one problem
     expect(notice().querySelector('svg')).not.toBeNull();
     expect(main()).toHaveClass('stale-data');
-    expect(seuDia()).toHaveAttribute('data-status', 'ready');
+    expect(tasks()).toHaveAttribute('data-status', 'ready');
 
     await serverBack();
     expect(notice()).toBeEmptyDOMElement();
     expect(main()).not.toHaveClass('stale-data');
-    expect(seuDia()).toHaveAttribute('data-status', 'ready');
+    expect(tasks()).toHaveAttribute('data-status', 'ready');
   });
 
   it('does not promise last data when there is none, and does not fade the screen', async () => {
@@ -131,7 +138,7 @@ describe('connection notice', () => {
 
   it.each(['/', '/agenda', '/casa', '/pc', '/fotos'])('shows up on %s', async (path) => {
     await renderPanel(path);
-    act(() => last().receive('calendar.updated', calendarState()));
+    act(() => last().receive('tasks.updated', tasksState()));
     serverDown();
     await pass(OFFLINE_AFTER_MS);
     expect(screen.getAllByText(OFFLINE_WITH_DATA)).toHaveLength(1);
@@ -139,7 +146,7 @@ describe('connection notice', () => {
 
   it('keeps the notice when changing tabs, and the tabs keep working', async () => {
     await renderPanel();
-    act(() => last().receive('calendar.updated', calendarState()));
+    act(() => last().receive('tasks.updated', tasksState()));
     serverDown();
     await pass(OFFLINE_AFTER_MS);
     fireEvent.click(screen.getByRole('link', { name: 'Agenda' }));
@@ -153,7 +160,7 @@ describe('connection notice', () => {
     ['offline', OFFLINE_AFTER_MS],
   ])('has no accessibility violations while %s', async (_name, ms) => {
     const { container } = await renderPanel();
-    act(() => last().receive('calendar.updated', calendarState()));
+    act(() => last().receive('tasks.updated', tasksState()));
     serverDown();
     await pass(ms);
     vi.useRealTimers(); // axe needs them
@@ -186,7 +193,7 @@ describe('recovery after an outage', () => {
   it('asks about the session on every failure, never on messages', async () => {
     loadPage();
     act(() => last().open());
-    act(() => last().receive('calendar.updated', calendarState()));
+    act(() => last().receive('tasks.updated', tasksState()));
     expect(verify).not.toHaveBeenCalled();
     act(() => last().drop());
     expect(verify).toHaveBeenCalledTimes(1);
@@ -212,7 +219,7 @@ describe('recovery after an outage', () => {
     verify.mockResolvedValue(true);
     await serverBack();
     expect(reload).toHaveBeenCalledTimes(1);
-    act(() => last().receive('calendar.updated', calendarState()));
+    act(() => last().receive('tasks.updated', tasksState()));
     await pass(RELOAD_AFTER_MS);
     expect(reload).toHaveBeenCalledTimes(1);
   });

@@ -1,5 +1,5 @@
 import type { GooglePermission, GoogleStatus } from '@hd/shared';
-import { NotConfiguredError } from '../../core/index.js';
+import { NotConfiguredError, ReauthRequiredError } from '../../core/index.js';
 import { DecryptionError } from '../../platform/crypto/index.js';
 import type { CredentialStore } from '../../platform/db/credential-store.js';
 import { GoogleOAuthError, type GoogleOAuthClient } from './google-oauth-client.js';
@@ -16,7 +16,7 @@ const EXPIRY_MARGIN_MS = 60_000;
 const DEAD_TOKEN_CODES = new Set(['invalid_grant', 'unauthorized_client']);
 
 /** The access ended at Google; the user has to connect again. Thrown without calling Google. */
-export class GoogleReauthRequiredError extends Error {
+export class GoogleReauthRequiredError extends ReauthRequiredError {
   constructor() {
     super('Google access was revoked or expired');
     this.name = 'GoogleReauthRequiredError';

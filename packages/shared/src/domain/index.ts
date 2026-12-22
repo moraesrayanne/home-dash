@@ -1,4 +1,12 @@
-export { CalendarEventSchema, type CalendarEvent } from './calendar.js';
+export {
+  AgendaSchema,
+  CalendarEventSchema,
+  EventCalendarSchema,
+  eventBounds,
+  type Agenda,
+  type CalendarEvent,
+  type EventCalendar,
+} from './calendar.js';
 export { TaskSchema, type Task } from './task.js';
 export {
   DEVICE_CAPABILITIES,

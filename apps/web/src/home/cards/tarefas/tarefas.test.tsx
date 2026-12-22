@@ -466,6 +466,12 @@ describe('Google account', () => {
     expect(within(card()).getByRole('link', { name: 'Reconectar conta' })).toBeInTheDocument();
   });
 
+  it('believes the integration too, when it says that Google refused the account', async () => {
+    await openHome();
+    snapshot({ status: 'error', fetchedAt: null, data: null, cause: 'needs_reauth' });
+    expect(within(card()).getByRole('link', { name: 'Reconectar conta' })).toBeInTheDocument();
+  });
+
   it('a disconnected account takes the old list away', async () => {
     await openHome();
     snapshot(ok([A]), 'disconnected');

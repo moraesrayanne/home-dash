@@ -26,15 +26,17 @@ export function resolveTarefasState(
   connection: ConnectionStatus,
 ): CardState<TarefasData> {
   if (server === 'invalid') return { status: 'error' };
+  // The integration may know it before the message about the accounts arrives.
+  const cause = server?.cause;
+  const refused = cause === 'needs_reauth' || cause === 'not_configured' ? cause : undefined;
+  const problem = google === undefined || google === 'connected' ? refused : google;
   // A disconnected account is a choice of the user: the old list goes away with it.
-  if (server?.data && google !== 'disconnected' && google !== 'not_configured') {
+  if (server?.data && problem !== 'disconnected' && problem !== 'not_configured') {
     const old = server.status === 'ok' ? {} : { outdatedSince: server.fetchedAt };
-    const data = { ...view, ...old, reconnect: google === 'needs_reauth' };
+    const data = { ...view, ...old, reconnect: problem === 'needs_reauth' };
     return { status: view.tasks.length === 0 ? 'empty' : 'ready', data };
   }
-  const configured = server?.cause !== 'not_configured';
-  const connect = google && google !== 'connected' ? google : configured ? null : 'not_configured';
-  if (connect) return { status: 'empty', data: { tasks: [], connect } };
+  if (problem) return { status: 'empty', data: { tasks: [], connect: problem } };
   return { status: server || connection === 'offline' ? 'error' : 'loading' };
 }
 
