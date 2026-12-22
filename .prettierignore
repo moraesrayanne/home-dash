@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.yarn/
+.claude/
+yarn.lock
+*.md
+docs/
+.github/
