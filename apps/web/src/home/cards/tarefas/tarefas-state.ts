@@ -1,7 +1,7 @@
 import type { GoogleStatus } from '@hd/shared';
 import type { TasksView } from '../../../tasks/index.js';
 import type { ConnectionStatus } from '../../../ws/index.js';
-import { accountProblem, hidesData, type AccountProblem } from '../google-account.js';
+import { accountProblem, type AccountProblem } from '../google-account.js';
 import type { CardState } from '../types.js';
 
 export type TarefasData = Pick<TasksView, 'tasks'> &
@@ -25,7 +25,9 @@ export function resolveTarefasState(
 ): CardState<TarefasData> {
   if (server === 'invalid') return { status: 'error' };
   const problem = accountProblem(google, server?.cause);
-  if (server?.data && !hidesData(problem, server.status)) {
+  // A disconnected account is a choice of the user: the old data goes away with it. Without
+  // credentials there is still data in the simulated mode.
+  if (server?.data && problem !== 'disconnected') {
     const old = server.status === 'ok' ? {} : { outdatedSince: server.fetchedAt };
     const data = { ...view, ...old, reconnect: problem === 'needs_reauth' };
     return { status: view.tasks.length === 0 ? 'empty' : 'ready', data };

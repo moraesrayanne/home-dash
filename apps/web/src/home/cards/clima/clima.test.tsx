@@ -146,9 +146,31 @@ describe('last value', () => {
 });
 
 describe('place and credit', () => {
-  it('says that the place is where the device is', () => {
-    ready('sol');
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Sua localização');
+  const heading = () => screen.getByRole('heading', { level: 2 });
+  const OSM = 'Nome da cidade: OpenStreetMap';
+
+  it('shows the city and credits both sources', async () => {
+    const { container } = ready('sol');
+    expect(heading()).toHaveTextContent(/^Clima: Belo Horizonte$/);
+    expect(within(card()).getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: OSM })).toHaveAttribute(
+      'href',
+      'https://www.openstreetmap.org/copyright',
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('without a city says that it is where the device is, and credits only the weather', () => {
+    ready('sol', { placeName: null });
+    expect(heading()).toHaveTextContent(/^Clima: Sua localização$/);
+    expect(within(card()).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('cuts a long name on the screen only: the text is whole', () => {
+    const placeName = 'Vila Bela da Santíssima Trindade';
+    ready('sol', { placeName });
+    expect(within(heading()).getByText(placeName)).toHaveClass('truncate');
+    expect(within(card()).getByText('24°', { selector: 'p' })).toBeInTheDocument();
   });
 
   it('simulated: says so and credits nobody', async () => {
@@ -160,8 +182,8 @@ describe('place and credit', () => {
   });
 
   /** Clicks the credit; true when the browser would follow the link. */
-  const follows = (pointerType: string) => {
-    const link = screen.getByRole('link', { name: 'Dados: Open-Meteo.com' });
+  const follows = (pointerType: string, name = 'Dados: Open-Meteo.com') => {
+    const link = screen.getByRole('link', { name });
     const click = createEvent.click(link);
     Object.defineProperty(click, 'pointerType', { value: pointerType });
     // jsdom has no navigation: stop it after the card had its say.
@@ -180,7 +202,7 @@ describe('place and credit', () => {
 
   it('is a link to Open-Meteo in another tab', () => {
     ready('sol');
-    const link = screen.getByRole('link');
+    const link = screen.getByRole('link', { name: 'Dados: Open-Meteo.com' });
     expect(link).toHaveAttribute('href', 'https://open-meteo.com/');
     expect(link).toHaveAttribute('target', '_blank');
     expect(follows('mouse')).toBe(true);
@@ -191,6 +213,8 @@ describe('place and credit', () => {
     ready('sol');
     expect(follows(pointer)).toBe(false);
     expect(screen.getByText(/CC BY 4\.0/)).toBeInTheDocument();
+    expect(follows(pointer, OSM)).toBe(false);
+    expect(screen.getByText(/openstreetmap\.org\/copyright/)).toBeInTheDocument();
   });
 
   it('never leaves the panel on a device whose main pointer is the finger', () => {
@@ -280,6 +304,11 @@ describe('resolveClimaState', () => {
     expect(of({ answer })).toEqual(expected);
     expect(of({ answer }, 'offline')).toEqual(expected);
     expect(of({ answer, failed: true })).toEqual(expected);
+  });
+
+  it('passes on the name of the city', () => {
+    const { data } = of({ answer: { ...answer, placeName: 'Cidade' } });
+    expect(data?.placeName).toBe('Cidade');
   });
 
   it('passes on that the value is old, or invented', () => {

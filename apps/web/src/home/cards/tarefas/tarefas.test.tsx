@@ -458,6 +458,13 @@ describe('Google account', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('not_configured with a list shows it: the simulated mode has no account', async () => {
+    await openHome();
+    snapshot(ok([A]), 'not_configured');
+    expect(within(card()).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(card()).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('needs_reauth with a list keeps it, with its time and the link', async () => {
     await openHome();
     snapshot({ ...ok([A]), status: 'stale' }, 'needs_reauth');

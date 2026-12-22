@@ -67,6 +67,7 @@ function Probe() {
   return (
     <>
       <output>{text}</output>
+      <span data-testid="city">{state?.placeName ?? '-'}</span>
       <span data-testid="kept">{String(useHasWeather())}</span>
       <button onClick={retry}>tentar</button>
     </>
@@ -302,6 +303,27 @@ describe('refused', () => {
     await settle(INTERVAL);
     expect(status()).toBe('denied - -');
     expect(remembered()).toBe('denied');
+  });
+});
+
+describe('name of the city', () => {
+  const city = () => screen.getByTestId('city').textContent;
+
+  it('a late name does not leave the screen, but does not follow the device to another place', async () => {
+    let placeName: string | undefined = 'Lugar';
+    respond = (position) =>
+      Promise.resolve(
+        Response.json({ ...weatherOf(position), ...(placeName ? { placeName } : {}) }),
+      );
+    await open();
+    expect(city()).toBe('Lugar');
+    placeName = undefined; // the server has just restarted
+    await settle(INTERVAL);
+    expect(city()).toBe('Lugar');
+    answer = AWAY;
+    await settle(INTERVAL);
+    expect(status()).toBe('on 543 ok');
+    expect(city()).toBe('-');
   });
 });
 
