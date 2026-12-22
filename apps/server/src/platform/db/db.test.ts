@@ -8,6 +8,7 @@ import { settings } from './schema.js';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../drizzle', import.meta.url));
 const TABLES = [
+  'agent_tokens',
   'cache',
   'credentials',
   'devices',

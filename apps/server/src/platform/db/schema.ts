@@ -75,3 +75,13 @@ export const sessions = sqliteTable(
   },
   (table) => [index('sessions_last_seen_idx').on(table.lastSeen)],
 );
+
+/**
+ * Token of the PC agent (E3-03). One row at most: `id` is always 1, so creating a new token
+ * replaces (rotates) the old one. Only the SHA-256 of the token is stored, never the token.
+ */
+export const agentTokens = sqliteTable('agent_tokens', {
+  id: integer('id').primaryKey(),
+  tokenHash: text('token_hash').notNull(),
+  createdAt: integer('created_at').notNull(),
+});

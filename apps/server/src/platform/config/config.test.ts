@@ -27,6 +27,7 @@ describe('loadConfig', () => {
       logLevel: 'info',
       sessionDays: 30,
       trustProxy: false,
+      agentNetworks: ['100.64.0.0/10', 'fd7a:115c:a1e0::/48', '127.0.0.0/8', '::1/128'],
     });
   });
 
@@ -87,6 +88,8 @@ describe('loadConfig', () => {
     ['HD_SESSION_DAYS', '0'],
     ['HD_SESSION_DAYS', '400'],
     ['HD_TRUST_PROXY', 'yes'],
+    ['HD_AGENT_NETWORKS', 'not-a-network'],
+    ['HD_AGENT_NETWORKS', '100.64.0.0/99'],
   ])('rejects invalid %s=%s naming the variable', (name, value) => {
     const problems = problemsOf({ ...prod, [name]: value });
     expect(problems.some((p) => p.startsWith(`${name}:`))).toBe(true);
@@ -97,6 +100,13 @@ describe('loadConfig', () => {
       sessionDays: 7,
       trustProxy: true,
     });
+  });
+
+  it('limits the agent to Tailscale in production and accepts a custom list', () => {
+    expect(loadConfig(prod).agentNetworks).toEqual(['100.64.0.0/10', 'fd7a:115c:a1e0::/48']);
+    expect(
+      loadConfig({ ...prod, HD_AGENT_NETWORKS: '10.0.0.0/8, 192.168.1.5/32' }).agentNetworks,
+    ).toEqual(['10.0.0.0/8', '192.168.1.5/32']);
   });
 
   it('reports every problem at once', () => {

@@ -17,7 +17,7 @@ afterEach(async () => {
 
 async function start(options: WsHubOptions = {}) {
   const hub = new WsHub(options);
-  app = await buildApp({ version: 't', hub });
+  app = await buildApp({ version: 't', hub, wsAuth: { tablet: () => {}, agent: () => {} } });
   await app.listen({ port: 0, host: '127.0.0.1' });
   const { port } = app.server.address() as AddressInfo;
   return { hub, url: `ws://127.0.0.1:${port}/ws` };
@@ -67,7 +67,7 @@ describe('ws hub over a real socket', () => {
 
   it('does not send a snapshot to the agent', async () => {
     const { hub, url } = await start({ snapshot: () => ({ a: 1 }) });
-    const c = connect(`${url}?kind=agent`);
+    const c = connect(`${url}/agent`);
     await c.opened;
     await until(() => hub.clients('agent').length === 1);
     send(c.ws, 'ping');
@@ -78,7 +78,7 @@ describe('ws hub over a real socket', () => {
     const { hub, url } = await start();
     const a = connect(url);
     const b = connect(url);
-    const agent = connect(`${url}?kind=agent`);
+    const agent = connect(`${url}/agent`);
     await Promise.all([a.next('snapshot'), b.next('snapshot'), agent.opened]);
     await until(() => hub.size === 3);
 

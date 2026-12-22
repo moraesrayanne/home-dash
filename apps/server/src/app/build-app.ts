@@ -7,7 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { healthModule } from '../modules/health/routes.js';
-import { WsHub, wsModule } from '../platform/ws-hub/index.js';
+import { WsHub, wsModule, type WsAuth } from '../platform/ws-hub/index.js';
 import { installErrorHandling } from './error-handler.js';
 import { installSecurity } from './security.js';
 import type { AppModule } from './types.js';
@@ -22,6 +22,8 @@ export interface AppOptions {
   modules?: AppModule[];
   /** Realtime hub behind `/ws`. Modules publish through it; created empty when omitted. */
   hub?: WsHub;
+  /** Gates of `/ws` and `/ws/agent`. Without them every connection is refused. */
+  wsAuth?: WsAuth;
   /** True behind the reverse proxy: client IP and protocol come from its forwarded headers. */
   trustProxy?: boolean;
 }
@@ -36,6 +38,7 @@ export async function buildApp({
   logger,
   modules = [],
   hub,
+  wsAuth,
   trustProxy = false,
 }: AppOptions): Promise<FastifyInstance> {
   const app = (
@@ -52,7 +55,7 @@ export async function buildApp({
 
   const wsHub = hub ?? new WsHub({ logger: app.log });
 
-  for (const mount of [healthModule({ version }), wsModule(wsHub), ...modules]) {
+  for (const mount of [healthModule({ version }), wsModule(wsHub, wsAuth), ...modules]) {
     await mount(app);
   }
 

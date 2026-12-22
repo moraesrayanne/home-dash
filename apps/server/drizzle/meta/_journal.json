@@ -8,6 +8,13 @@
       "when": 1797940059456,
       "tag": "0000_initial_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797947678077,
+      "tag": "0001_pink_romulus",
+      "breakpoints": true
     }
   ]
 }

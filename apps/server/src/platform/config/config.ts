@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 
@@ -11,6 +12,25 @@ import { z } from 'zod';
  */
 
 const KEY_BYTES = 32;
+
+/** Tailscale hands out addresses from these two blocks. */
+export const TAILSCALE_NETWORKS = ['100.64.0.0/10', 'fd7a:115c:a1e0::/48'];
+const LOOPBACK_NETWORKS = ['127.0.0.0/8', '::1/128'];
+
+const isValidCidr = (value: string): boolean => {
+  const [address, prefix, ...extra] = value.split('/');
+  const family = address === undefined ? 0 : isIP(address);
+  const bits = Number(prefix);
+  return (
+    family !== 0 &&
+    extra.length === 0 &&
+    prefix !== undefined &&
+    prefix !== '' &&
+    Number.isInteger(bits) &&
+    bits >= 0 &&
+    bits <= (family === 4 ? 32 : 128)
+  );
+};
 
 const isValidTimeZone = (value: string): boolean => {
   try {
@@ -55,6 +75,7 @@ const EnvSchema = z.object({
     .min(1, { error: 'must be between 1 and 365' })
     .max(365, { error: 'must be between 1 and 365' })
     .default(30),
+  HD_AGENT_NETWORKS: z.string().min(1).optional(),
   HD_TRUST_PROXY: z
     .enum(['true', 'false'], { error: 'must be "true" or "false"' })
     .default('false'),
@@ -77,6 +98,8 @@ export interface Config {
   sessionDays: number;
   /** True behind the reverse proxy (Caddy): the client IP and protocol come from its headers. */
   trustProxy: boolean;
+  /** CIDR ranges the PC agent may connect from. Tailscale by default (plus loopback in sim). */
+  agentNetworks: string[];
 }
 
 export class ConfigError extends Error {
@@ -120,6 +143,17 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     ]);
   }
 
+  const listed = e.HD_AGENT_NETWORKS?.split(',')
+    .map((n) => n.trim())
+    .filter((n) => n !== '');
+  if (listed !== undefined && (listed.length === 0 || !listed.every(isValidCidr))) {
+    throw new ConfigError([
+      'HD_AGENT_NETWORKS: must be a comma-separated list of CIDR ranges, e.g. 100.64.0.0/10',
+    ]);
+  }
+  const agentNetworks =
+    listed ?? (mode === 'sim' ? [...TAILSCALE_NETWORKS, ...LOOPBACK_NETWORKS] : TAILSCALE_NETWORKS);
+
   const dbPath = e.HD_DB_PATH ?? join(e.HD_DATA_DIR, 'home-dash.db');
   if (e.HD_DB_PATH !== undefined && !isAbsolute(e.HD_DB_PATH) && e.HD_DB_PATH.includes('..')) {
     throw new ConfigError(['HD_DB_PATH: must not contain ".."']);
@@ -137,6 +171,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     logLevel: e.HD_LOG_LEVEL,
     sessionDays: e.HD_SESSION_DAYS,
     trustProxy: e.HD_TRUST_PROXY === 'true',
+    agentNetworks,
   };
 }
 
