@@ -28,3 +28,7 @@ Thumbs.db
 # Local data of the server (SQLite, photos) and agent
 apps/server/.dev-data/
 apps/server/photos/
+
+# Local data of the server (SQLite, photos)
+apps/server/.dev-data/
+apps/server/photos/

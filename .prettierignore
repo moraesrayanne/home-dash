@@ -1,0 +1,11 @@
+dist/
+coverage/
+.yarn/
+yarn.lock
+CLAUDE.md
+docs/design/
+
+# Existing docs and templates are formatted in E0-04, together with ESLint.
+*.md
+docs/
+.github/
