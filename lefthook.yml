@@ -1,0 +1,20 @@
+# Local git hooks (E0-06). Installed by `yarn install` (postinstall).
+# Do not bypass with --no-verify: the CI runs the same checks.
+pre-commit:
+  parallel: false
+  jobs:
+    - name: eslint
+      glob: '*.{js,mjs,cjs,ts,tsx}'
+      run: yarn eslint --no-warn-ignored {staged_files}
+    - name: prettier
+      glob: '*.{js,mjs,cjs,ts,tsx,json,css,html,yml,yaml}'
+      run: yarn prettier --check --ignore-unknown {staged_files}
+    - name: typecheck
+      run: yarn typecheck
+    - name: test
+      run: yarn test
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: yarn commitlint --edit {1}
