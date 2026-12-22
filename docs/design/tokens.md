@@ -72,7 +72,7 @@ border: 1px solid rgba(255,255,255,.12);
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `star` | `#F4D58A` | Estrela de favorito; chip "Cena" |
-| `warn` | `#F7CD8F` | Categoria Saúde; destaque de dia todo/feriado |
+| `warn` | `#FAE2BE` | Categoria Saúde; destaque de dia todo/feriado |
 | `warn-fill` / `warn-border` | `rgba(240,179,95,.14)` / `rgba(240,179,95,.30)` | Aviso de dia todo |
 | `warn-icon` | `#FAD69F` | Ícone do aviso de dia todo |
 | `danger` | `#FF7A7A` | Ponto "Offline"; selo de dispositivo sem conexão |
@@ -85,7 +85,7 @@ border: 1px solid rgba(255,255,255,.12);
 | `danger-fill-20` | `rgba(255,122,122,.20)` | Selo de alerta do clima |
 | `danger-border-28` / `-30` / `-32` | `rgba(255,140,140,.28 / .30 / .32)` | Bordas do banner, do chip de internet e do selo de alerta |
 | `success` | `#5EE0A0` | Aniversário de hoje; dispositivo ligado |
-| `success-text` | `#A8F0CB` | Texto "hoje" no aniversário do dia |
+| `success-text` | `#CEF7E2` | Texto "hoje" no aniversário do dia |
 | `success-icon` | `#7CE8B4` | Check de "tudo concluído" |
 | `success-fill-12` / `-16` | `rgba(94,224,160,.12 / .16)` | Aniversário de hoje; círculo "Tudo feito por hoje" |
 | `success-border-30` / `-35` | `rgba(94,224,160,.30 / .35)` | Bordas correspondentes |

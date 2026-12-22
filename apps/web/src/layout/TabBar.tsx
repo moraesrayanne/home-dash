@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { cx, FOCUS_RING } from '../components/cx.js';
 import { ViewIcon } from './icons.js';
 import { VIEW_LABELS, VIEW_PATHS, VIEWS } from './views.js';
 
@@ -17,7 +18,10 @@ export function TabBar() {
             <Link
               to={VIEW_PATHS[view]}
               activeOptions={{ exact: true }}
-              className="text-nav-label text-text-nav flex h-(--touch-target) min-w-(--touch-target) items-center justify-center gap-8 rounded-nav-item px-18 no-underline outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-accent-fill-nav aria-[current=page]:font-semibold aria-[current=page]:text-text-on-accent aria-[current=page]:shadow-ring-inset"
+              className={cx(
+                FOCUS_RING,
+                'text-nav-label text-text-nav flex h-(--touch-target) min-w-(--touch-target) items-center justify-center gap-8 rounded-nav-item px-18 no-underline transition-colors aria-[current=page]:bg-accent-fill-nav aria-[current=page]:font-semibold aria-[current=page]:text-text-on-accent aria-[current=page]:shadow-ring-inset',
+              )}
             >
               <ViewIcon view={view} />
               {VIEW_LABELS[view]}

@@ -77,7 +77,48 @@ describe.each(Object.entries(backgrounds))('text contrast (WCAG AA, 4.5:1) on %s
   });
 });
 
+// Text over a state fill, as the base components pair them. The fill lightens the background, so a
+// text token that passes on the glass can still fail here.
+const filledPairs = [
+  ['text-chip', 'ink-a55', 'Chip neutral'],
+  ['danger-text', 'danger-fill-18', 'Chip danger'],
+  ['warn', 'warn-fill', 'Chip and InlineAlert warn'],
+  ['success-text', 'success-fill-16', 'Chip success'],
+  ['danger-text-soft', 'danger-fill-14', 'InlineAlert danger'],
+  ['text-primary', 'white-a06', 'PillButton secondary'],
+  ['text-primary', 'white-a12', 'PillButton secondary, hover'],
+  ['text-primary', 'accent-fill-primary', 'PillButton primary'],
+  ['text-on-accent', 'accent-fill-nav', 'active tab'],
+] as const;
+
+describe.each(Object.entries(backgrounds))('text over a fill (4.5:1) on %s', (_name, bg) => {
+  it.each(filledPairs)('%s over %s (%s)', (text, fill) => {
+    expect(ratio(parse(colors[text]), over(parse(colors[fill]), bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('text-primary over the hover of the primary PillButton (accent-blue at 50%)', () => {
+    const [r, g, b] = parse(colors['accent-blue']);
+    const hover = over([r, g, b, 0.5], bg);
+    expect(ratio(parse(colors['text-primary']), hover)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// WCAG 1.4.11: what identifies a control or its focus needs 3:1.
+describe.each(Object.entries(backgrounds))('non-text contrast (3:1) on %s', (_name, bg) => {
+  it.each(['text-accent', 'star', 'danger-icon', 'success-icon'] as const)('%s', (token) => {
+    expect(ratio(parse(colors[token]), bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('other pairs', () => {
+  // Known gap (docs/quality.md): white text on the light end of the hero gradient reaches about
+  // 4:1. The text is already white, so the fix is to darken `hero-from`, a design decision.
+  // When it is fixed this test turns red: replace `it.fails` with `it`.
+  it.fails('text-on-accent on the hero gradient start', () => {
+    const hero = over(parse(colors['hero-from']), base);
+    expect(ratio(parse(colors['text-on-accent']), hero)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('text-on-accent on the hero gradient end', () => {
     const hero = over(parse(colors['hero-to']), base);
     expect(ratio(parse(colors['text-on-accent']), hero)).toBeGreaterThanOrEqual(4.5);
