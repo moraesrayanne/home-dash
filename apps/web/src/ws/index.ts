@@ -3,6 +3,7 @@ export type { ConnectionStatus, DataMessage, WsClient, WsClientState } from './c
 export {
   useConnectionStatus,
   useLastMessage,
+  useNoticeStream,
   useOptionalWsState,
   useViewReporter,
   WsProvider,

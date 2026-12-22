@@ -27,6 +27,24 @@ const data = z.unknown();
 const ping = envelope('ping', empty);
 const pong = envelope('pong', empty);
 
+/** Severity of an on-screen notice (RF-04). */
+export const NOTICE_LEVELS = ['info', 'success', 'warn', 'error'] as const;
+export const NoticeLevelSchema = z.enum(NOTICE_LEVELS);
+export type NoticeLevel = z.infer<typeof NoticeLevelSchema>;
+
+/** Limits of a notice: a short sentence, shown for 2 to 30 seconds. */
+export const NOTICE_TEXT_MAX = 140;
+export const NOTICE_DURATION_MIN_MS = 2_000;
+export const NOTICE_DURATION_MAX_MS = 30_000;
+
+/** Toast shown over the screen. `durationMs` is optional: the tablet picks one by level. */
+export const NoticePayloadSchema = z.object({
+  level: NoticeLevelSchema,
+  text: z.string().trim().min(1).max(NOTICE_TEXT_MAX),
+  durationMs: z.number().int().min(NOTICE_DURATION_MIN_MS).max(NOTICE_DURATION_MAX_MS).optional(),
+});
+export type NoticePayload = z.infer<typeof NoticePayloadSchema>;
+
 /** Server to tablet. */
 export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('snapshot', z.record(z.string(), z.unknown())),
@@ -38,6 +56,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   envelope('pc.metrics', data),
   envelope('pc.status', data),
   envelope('settings.updated', SettingsSchema),
+  envelope('notice', NoticePayloadSchema),
   ping,
   pong,
 ]);

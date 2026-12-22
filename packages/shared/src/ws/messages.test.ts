@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   AgentMessageSchema,
   MAX_MESSAGE_BYTES,
+  NOTICE_DURATION_MAX_MS,
+  NOTICE_TEXT_MAX,
   ServerMessageSchema,
   TabletMessageSchema,
   createMessage,
@@ -24,6 +26,22 @@ describe('ws contract', () => {
     for (const m of ok) {
       expect(TabletMessageSchema.safeParse({ ...m, ts: 1 }).success, m.type).toBe(true);
     }
+  });
+
+  it('validates the notice message', () => {
+    const ok = createMessage('notice', { level: 'warn', text: 'Cena Relaxar acionada' }, 1);
+    expect(ServerMessageSchema.safeParse(ok).success).toBe(true);
+    const bad = [
+      { level: 'fatal', text: 'x' },
+      { level: 'info', text: '   ' },
+      { level: 'info', text: 'x'.repeat(NOTICE_TEXT_MAX + 1) },
+      { level: 'info', text: 'x', durationMs: 10 },
+      { level: 'info', text: 'x', durationMs: NOTICE_DURATION_MAX_MS + 1 },
+    ];
+    for (const payload of bad) {
+      expect(ServerMessageSchema.safeParse({ type: 'notice', payload, ts: 1 }).success).toBe(false);
+    }
+    expect(TabletMessageSchema.safeParse({ ...ok }).success).toBe(false);
   });
 
   it('rejects unknown types, bad payloads and a missing ts', () => {

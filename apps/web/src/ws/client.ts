@@ -1,10 +1,17 @@
-import { ServerMessageSchema, type ServerMessage, type View, parseMessage } from '@hd/shared';
+import {
+  ServerMessageSchema,
+  type NoticePayload,
+  type ServerMessage,
+  type View,
+  parseMessage,
+} from '@hd/shared';
 import { backoffDelay } from './backoff.js';
 
 /** `connecting`: first attempt. `online`: socket open. `reconnecting`: dropped, retrying soon. `offline`: still failing. */
 export type ConnectionStatus = 'connecting' | 'online' | 'reconnecting' | 'offline';
 
-export type DataMessage = Exclude<ServerMessage, { type: 'ping' | 'pong' }>;
+// `notice` is an event, not state: every one must be seen, so it has its own channel (`onNotice`).
+export type DataMessage = Exclude<ServerMessage, { type: 'ping' | 'pong' | 'notice' }>;
 export type MessagesByType = { [T in DataMessage['type']]?: Extract<DataMessage, { type: T }> };
 
 export type WsClientState = {
@@ -53,6 +60,7 @@ export function createWsClient(options: WsClientOptions) {
 
   let state: WsClientState = { status: 'connecting', messages: {} };
   const listeners = new Set<() => void>();
+  const noticeListeners = new Set<(notice: NoticePayload) => void>();
   let socket: SocketLike | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
@@ -86,6 +94,7 @@ export function createWsClient(options: WsClientOptions) {
     }
     const message = parsed.message;
     if (message.type === 'ping') sendRaw('pong', {});
+    else if (message.type === 'notice') noticeListeners.forEach((l) => l(message.payload));
     else if (message.type !== 'pong') {
       setState({ messages: { ...state.messages, [message.type]: message } });
     }
@@ -138,6 +147,13 @@ export function createWsClient(options: WsClientOptions) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    /** Calls `listener` for every `notice` message, none dropped (unlike `messages`, which keeps the last). */
+    onNotice(listener: (notice: NoticePayload) => void) {
+      noticeListeners.add(listener);
+      return () => {
+        noticeListeners.delete(listener);
       };
     },
     start() {

@@ -280,6 +280,13 @@
   /* Animations (reduced motion is handled in the base layer below) */
   --animate-spinner: spinner 1s linear infinite;
   --animate-skeleton: skeleton 1.6s linear infinite;
+  --animate-toast-in: toast-in 220ms ease-out;
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
   @keyframes spinner {
     to {
       transform: rotate(360deg);

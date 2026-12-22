@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { ToastProvider } from './notices/index.ts';
 import { useViewReporter, WsProvider } from './ws/index.ts';
 import './styles.css';
 
@@ -15,7 +16,9 @@ if (root === null) throw new Error('Missing #root element');
 createRoot(root).render(
   <StrictMode>
     <WsProvider>
-      <ConnectedApp />
+      <ToastProvider>
+        <ConnectedApp />
+      </ToastProvider>
     </WsProvider>
   </StrictMode>,
 );
