@@ -95,7 +95,7 @@ Tarefas e eventos não têm tabela própria: o Google é a fonte e o servidor s�
 - [ ] Notificação de aniversário no celular para eventos criados pela API: testar (spike E9-01).
 - [ ] Endpoints do Spotify disponíveis no modo Development: testar (spike E13-01).
 - [ ] Ar-condicionado pela ConnectLife: testar quando o aparelho chegar (spike E12-01).
-- [ ] Login do tablet: decidido, senha. Definir como recuperar o acesso se a senha for perdida (tarefa E3-01: CLI `reset-password`).
+- [x] Login do tablet: decidido, senha. Recuperação de acesso: CLI `reset-password` no container, via SSH ou Tailscale, sem e-mail (E3-01). Comando: `node apps/server/dist/cli/main.js reset-password` (a senha vem de prompt oculto ou da entrada padrão, nunca de argumento).
 
 ## Diferenças entre os documentos
 

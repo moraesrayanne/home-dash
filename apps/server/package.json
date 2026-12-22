@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "node build.mjs",
+    "cli": "tsx src/cli/main.ts",
     "typecheck": "yarn run -T tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
