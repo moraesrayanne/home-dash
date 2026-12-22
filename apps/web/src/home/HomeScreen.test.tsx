@@ -1,0 +1,192 @@
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HomeScreen } from '../screens/HomeScreen.js';
+import { Header } from '../layout/Header.js';
+import { expectNoA11yViolations } from '../test/axe.js';
+import {
+  WsProvider,
+  type ConnectionStatus,
+  type WsClient,
+  type WsClientState,
+} from '../ws/index.js';
+import { getHomeMode, isNight, resolveCardState, type CardStates } from './home-mode.js';
+
+// Controllable client: only what the provider and the hooks use.
+function fakeClient(initial: WsClientState) {
+  let state = initial;
+  const listeners = new Set<() => void>();
+  const client = {
+    start: () => {},
+    stop: () => {},
+    reportView: () => {},
+    subscribe: (fn: () => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    getState: () => state,
+  } as unknown as WsClient;
+  const set = (next: WsClientState) => {
+    state = next;
+    listeners.forEach((fn) => fn());
+  };
+  return { client, set };
+}
+
+const msg = (type: string) => ({ type, payload: { some: 'data' }, ts: 1 });
+const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
+const cardsOf = () => NAMES.map((name) => screen.getByRole('region', { name }));
+
+// 09:15 in Sao Paulo (UTC-3).
+const DAY = '2026-12-14T12:15:00Z';
+const NIGHT = '2026-12-15T01:40:00Z'; // 22:40
+
+beforeEach(() => {
+  // Only the clock is faked: axe needs real timers.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(DAY));
+});
+afterEach(() => vi.useRealTimers());
+
+function renderHome(state: WsClientState) {
+  const fake = fakeClient(state);
+  const view = render(
+    <WsProvider client={fake.client}>
+      <Header />
+      <HomeScreen />
+    </WsProvider>,
+  );
+  return { ...view, set: fake.set };
+}
+
+describe('Início screen', () => {
+  it('draws the five cards in the grid order of the design', () => {
+    renderHome({ status: 'online', messages: {} });
+    expect(cardsOf().map((c) => within(c).getByRole('heading', { level: 2 }).textContent)).toEqual(
+      NAMES,
+    );
+  });
+
+  it('loading (InicioFull_Loading): every card is a skeleton while there is no data', async () => {
+    const { container } = renderHome({ status: 'connecting', messages: {} });
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
+    expect(container.querySelector('[data-mode="loading"]')).not.toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps showing skeletons while reconnecting (it may still get data)', () => {
+    renderHome({ status: 'reconnecting', messages: {} });
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
+  });
+
+  it('no internet (InicioFull_SemInternet): every card shows its notice and the header a chip', async () => {
+    const { container } = renderHome({ status: 'offline', messages: {} });
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('error'));
+    expect(screen.getByText('Sem conexão com a internet')).toBeInTheDocument();
+    expect(screen.getByText('Agenda desconectada')).toBeInTheDocument();
+    expect(container.querySelector('[data-mode="offline"]')).not.toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('a failing card does not take the others down', () => {
+    // Only the calendar has data; the connection is given up, so the others fail.
+    renderHome({
+      status: 'offline',
+      messages: { 'calendar.updated': msg('calendar.updated') } as never,
+    });
+    const [seuDia, ...others] = cardsOf();
+    expect(seuDia!.getAttribute('data-status')).toBe('ready');
+    expect(others.map((c) => c.getAttribute('data-status'))).toEqual(Array(4).fill('error'));
+  });
+
+  it('keeps the last data when the connection drops and shows it again when it returns', () => {
+    const all = {
+      'calendar.updated': msg('calendar.updated'),
+      'weather.updated': msg('weather.updated'),
+      'player.updated': msg('player.updated'),
+      'device.updated': msg('device.updated'),
+      'tasks.updated': msg('tasks.updated'),
+    } as never;
+    const { set } = renderHome({ status: 'online', messages: all });
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
+    act(() => set({ status: 'reconnecting', messages: all }));
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
+    expect(screen.queryByText('Sem conexão com a internet')).not.toBeInTheDocument();
+  });
+
+  it('data arrives card by card', () => {
+    const { set } = renderHome({ status: 'online', messages: {} });
+    act(() =>
+      set({ status: 'online', messages: { 'weather.updated': msg('weather.updated') } as never }),
+    );
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual([
+      'loading',
+      'ready',
+      'loading',
+      'loading',
+      'loading',
+    ]);
+  });
+
+  it('night (InicioFull_Noite): marks the grid as night by the Sao Paulo hour', () => {
+    vi.setSystemTime(new Date(NIGHT));
+    const all = { 'calendar.updated': msg('calendar.updated') } as never;
+    const { container } = renderHome({ status: 'online', messages: all });
+    expect(container.querySelector('[data-mode="night"]')).not.toBeNull();
+  });
+
+  it('day: marks the grid as day', () => {
+    const all = { 'calendar.updated': msg('calendar.updated') } as never;
+    const { container } = renderHome({ status: 'online', messages: all });
+    expect(container.querySelector('[data-mode="day"]')).not.toBeNull();
+  });
+
+  it('renders on its own, without a WebSocket provider (loading)', () => {
+    render(<HomeScreen />);
+    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('loading'));
+  });
+});
+
+describe('home mode', () => {
+  const states = (...s: Array<'loading' | 'empty' | 'error' | 'ready'>): CardStates => ({
+    seuDia: { status: s[0]! },
+    clima: { status: s[1]! },
+    spotify: { status: s[2]! },
+    casa: { status: s[3]! },
+    tarefas: { status: s[4]! },
+  });
+  const allOf = (s: 'loading' | 'empty' | 'error' | 'ready') => states(s, s, s, s, s);
+  const day = new Date(DAY).getTime();
+  const night = new Date(NIGHT).getTime();
+
+  it('night runs from 21:00 to 04:59 in America/Sao_Paulo, whatever the device zone', () => {
+    const at = (h: number, m = 0) => Date.UTC(2026, 11, 14, h + 3, m);
+    expect(isNight(at(20, 59))).toBe(false);
+    expect(isNight(at(21))).toBe(true);
+    expect(isNight(at(0))).toBe(true);
+    expect(isNight(at(4, 59))).toBe(true);
+    expect(isNight(at(5))).toBe(false);
+  });
+
+  it.each<[string, ConnectionStatus, CardStates, number, string]>([
+    ['offline with no data', 'offline', allOf('error'), day, 'offline'],
+    [
+      'offline but data kept',
+      'offline',
+      states('ready', 'error', 'error', 'error', 'error'),
+      day,
+      'day',
+    ],
+    ['all loading', 'connecting', allOf('loading'), day, 'loading'],
+    ['loading beats night', 'online', allOf('loading'), night, 'loading'],
+    ['free day (empty cards) in the day', 'online', allOf('empty'), day, 'day'],
+    ['ready at night', 'online', allOf('ready'), night, 'night'],
+  ])('%s', (_name, connection, s, now, expected) => {
+    expect(getHomeMode(s, connection, now)).toBe(expected);
+  });
+
+  it('resolveCardState: data wins; without data, offline is an error and the rest is loading', () => {
+    expect(resolveCardState(true, 1, 'offline')).toEqual({ status: 'ready', data: 1 });
+    expect(resolveCardState(false, undefined, 'offline')).toEqual({ status: 'error' });
+    expect(resolveCardState(false, undefined, 'online')).toEqual({ status: 'loading' });
+  });
+});

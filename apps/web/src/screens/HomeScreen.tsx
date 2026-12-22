@@ -1,27 +1,12 @@
-import { type Health, HealthSchema } from '@hd/shared';
-import { useEffect, useState } from 'react';
-import { PlaceholderScreen } from './PlaceholderScreen.js';
+import { HomeGrid } from '../home/HomeGrid.js';
+import { readPreview } from '../home/preview.js';
+import { useHomeState } from '../home/use-home-state.js';
 
-type State = { kind: 'loading' } | { kind: 'ok'; health: Health } | { kind: 'error' };
-
-// Provisional: besides the title it keeps proving that web, server and shared are wired together.
+// Início: the grid of cards. Status of each card comes from the hub messages (E2-03); the
+// content of the cards arrives in the next epics.
 export function HomeScreen() {
-  const [state, setState] = useState<State>({ kind: 'loading' });
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data: unknown) => setState({ kind: 'ok', health: HealthSchema.parse(data) }))
-      .catch(() => setState({ kind: 'error' }));
-  }, []);
-
-  return (
-    <PlaceholderScreen title="Início">
-      <p className="text-body text-text-secondary">
-        {state.kind === 'loading' && 'Verificando o servidor...'}
-        {state.kind === 'error' && 'Servidor indisponível.'}
-        {state.kind === 'ok' && `Servidor: ${state.health.status} (versão ${state.health.version})`}
-      </p>
-    </PlaceholderScreen>
-  );
+  const live = useHomeState();
+  const preview = import.meta.env.DEV ? readPreview(window.location.search) : null;
+  const { states, mode } = preview ?? live;
+  return <HomeGrid states={states} mode={mode} />;
 }

@@ -1,3 +1,4 @@
+import { ConnectionChip } from '../home/ConnectionChip.js';
 import { ClockBlock, GreetingBlock } from '../home/HomeHeader.js';
 
 // Header of every screen (104 px, content aligned to the bottom, as in DS_05).
@@ -10,7 +11,9 @@ export function Header() {
         <GreetingBlock />
       </div>
       <div className="flex min-w-0 items-center gap-16">
-        <div data-slot="connection" className="flex min-w-0 items-center gap-18" />
+        <div data-slot="connection" className="flex min-w-0 items-center gap-18">
+          <ConnectionChip />
+        </div>
         <div data-slot="clock">
           <ClockBlock />
         </div>

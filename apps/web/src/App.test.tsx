@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { HttpResponse, http } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App.js';
 import { createAppRouter, createTestHistory } from './router.js';
-import { server } from './test/server.js';
 
 function renderAt(path: string, onViewChange = vi.fn()) {
   const router = createAppRouter(createTestHistory(path));
@@ -13,21 +11,12 @@ function renderAt(path: string, onViewChange = vi.fn()) {
 
 const tabBar = () => screen.findByRole('navigation', { name: 'Telas do painel' });
 
-beforeEach(() => {
-  server.use(http.get('*/api/health', () => HttpResponse.json({ status: 'ok', version: '1.2.3' })));
-});
-
-describe('Início (provisional screen)', () => {
-  it('shows the server health returned by /api/health', async () => {
+describe('Início', () => {
+  it('shows the five cards of the grid', async () => {
     renderAt('/');
-    expect(await screen.findByText('Verificando o servidor...')).toBeInTheDocument();
-    expect(await screen.findByText(/Servidor: ok \(versão 1\.2\.3\)/)).toBeInTheDocument();
-  });
-
-  it('shows an error when the server is unreachable', async () => {
-    server.use(http.get('*/api/health', () => HttpResponse.error()));
-    renderAt('/');
-    expect(await screen.findByText('Servidor indisponível.')).toBeInTheDocument();
+    for (const name of ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje']) {
+      expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+    }
   });
 });
 

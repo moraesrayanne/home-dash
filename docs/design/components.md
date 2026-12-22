@@ -25,3 +25,13 @@ Os primitivos do [DS_06](design-system/DS_06_Componentes.dc.html) em `apps/web/s
 - **Ícone mais texto**: o ícone é decorativo (`aria-hidden`); o nome vem do texto ao lado ou de `label`. A cor nunca é o único sinal.
 - **Movimento reduzido**: a regra global do `theme.css` para animações e transições; o spinner fica com o arco parado.
 - **Sem biblioteca de componentes**: não há shadcn/ui nem Radix por ora. Os elementos são botões e inputs nativos, que já trazem teclado e leitor de tela, e o design é muito próprio. Se um componente futuro (diálogo, menu) precisar de comportamento complexo, aí se avalia o Radix.
+
+## Cartões do Início (E5-02)
+
+A grade e os cinco cartões ficam em `apps/web/src/home/`. Cada cartão tem a sua pasta em `home/cards/<nome>/` (`seu-dia`, `clima`, `spotify`, `casa`, `tarefas`) com dois arquivos: `<Nome>Card.tsx` (esqueleto, vazio e erro, já prontos) e `<Nome>Content.tsx` (o conteúdo, a ser preenchido pelo épico do cartão, sem mexer nos estados).
+
+- **Contrato:** todo cartão recebe `{ status, data, mode, onRetry }`. `status` é `loading`, `empty`, `error` ou `ready`. O `CardShell` desenha a moldura e o estado.
+- **Erro:** aviso discreto (`InlineAlert`) dentro do cartão; os outros seguem. O botão de tentar de novo só aparece se houver `onRetry`.
+- **Status vindo do hub:** com mensagem recebida o cartão fica `ready` (e continua assim se a conexão cair); sem mensagem fica `loading` e passa a `error` quando o cliente WebSocket desiste (`offline`).
+- **Modo da tela** (`home-mode.ts`): `loading` (todos carregando), `offline` (sem internet, com o chip no cabeçalho), `night` (das 21h às 4h59 em America/Sao_Paulo) e `day`. Dia livre e dia cheio não são modos: vêm do status e do conteúdo dos cartões.
+- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`.

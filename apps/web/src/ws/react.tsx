@@ -6,6 +6,7 @@ import {
   defaultWsUrl,
   type ConnectionStatus,
   type DataMessage,
+  type WsClientState,
   type WsClient,
 } from './client.js';
 import { toWireView } from './view-map.js';
@@ -42,6 +43,21 @@ export function useLastMessage<T extends DataMessage['type']>(
   const client = useClient();
   return useSyncExternalStore(client.subscribe, () => client.getState().messages[type]) as
     Extract<DataMessage, { type: T }> | undefined;
+}
+
+const INERT = {
+  subscribe: () => () => {},
+  getState: () => null,
+};
+
+/**
+ * Connection status and last messages, or `null` when there is no `<WsProvider>` (isolated
+ * screens in tests). The Início uses it so it renders on its own, without a socket.
+ */
+export function useOptionalWsState(): WsClientState | null {
+  const client = useContext(WsContext);
+  const source = client ?? INERT;
+  return useSyncExternalStore(source.subscribe, source.getState);
 }
 
 /** `ViewReporter` for `<App onViewChange>`: sends `view.changed` to the server. */
