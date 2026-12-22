@@ -1,11 +1,13 @@
-import { DEFAULT_SETTINGS } from '@hd/shared';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { WEATHER_PATH, type WeatherResponse } from '@hd/shared';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from '../screens/HomeScreen.js';
 import { Header } from '../layout/Header.js';
-import { LocationProvider } from '../location/index.js';
 import { ToastProvider } from '../notices/index.js';
 import { expectNoA11yViolations } from '../test/axe.js';
+import { server } from '../test/server.js';
+import { WeatherProvider } from '../weather/index.js';
 import {
   WsProvider,
   type ConnectionStatus,
@@ -38,14 +40,13 @@ function fakeClient(initial: WsClientState) {
 }
 
 const msg = (type: string) => ({ type, payload: { some: 'data' }, ts: 1 });
-const weather = {
-  type: 'weather.updated',
-  payload: {
-    status: 'ok',
-    fetchedAt: 1,
-    data: weatherSample('sol', Date.UTC(2026, 11, 14, 12, 15)),
-  },
-  ts: 1,
+/** The server is simulated here: no position is needed. */
+const weather: WeatherResponse = {
+  status: 'ok',
+  fetchedAt: 1,
+  data: weatherSample('sol', Date.UTC(2026, 11, 14, 12, 15)),
+  simulated: true,
+  refreshInMs: 900_000,
 };
 const NAMES = ['Seu dia', 'Clima', 'Spotify', 'Sua casa', 'Para hoje'];
 const cardsOf = () => NAMES.map((name) => screen.getByRole('region', { name }));
@@ -65,10 +66,12 @@ function renderHome(state: WsClientState) {
   const fake = fakeClient(state);
   const view = render(
     <WsProvider client={fake.client}>
-      <ToastProvider>
-        <Header />
-        <HomeScreen />
-      </ToastProvider>
+      <WeatherProvider>
+        <ToastProvider>
+          <Header />
+          <HomeScreen />
+        </ToastProvider>
+      </WeatherProvider>
     </WsProvider>,
   );
   return { ...view, set: fake.set };
@@ -121,37 +124,27 @@ describe('Início screen', () => {
     expect(others.map((c) => c.getAttribute('data-status'))).toEqual(Array(4).fill('error'));
   });
 
-  it('keeps the last data when the connection drops and shows it again when it returns', () => {
+  it('keeps the last data when the connection drops and shows it again when it returns', async () => {
+    server.use(http.post(WEATHER_PATH, () => HttpResponse.json(weather)));
     const all = {
       'calendar.updated': msg('calendar.updated'),
-      'weather.updated': weather,
       'player.updated': msg('player.updated'),
       'device.updated': msg('device.updated'),
       'tasks.updated': msg('tasks.updated'),
     } as never;
     const { set } = renderHome({ status: 'online', messages: all });
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
+    await waitFor(() =>
+      expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready')),
+    );
     act(() => set({ status: 'reconnecting', messages: all }));
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual(Array(5).fill('ready'));
     expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument();
   });
 
-  it('after a reload, Clima is drawn from the snapshot and the other cards wait for theirs', () => {
-    const snapshot = {
-      type: 'snapshot',
-      payload: {
-        weather: weather.payload,
-        settings: {
-          ...DEFAULT_SETTINGS,
-          weather: { city: 'Cidade Exemplo', latitude: 0, longitude: 0 },
-        },
-      },
-      ts: 5,
-    };
-    renderHome({ status: 'online', messages: { snapshot } as never });
-    const clima = screen.getByRole('region', { name: 'Clima' });
-    expect(clima).toHaveAttribute('data-status', 'ready');
-    expect(within(clima).getByText('Cidade Exemplo')).toBeInTheDocument();
+  it('Clima gets its data from its own request, and the other cards wait for theirs', async () => {
+    server.use(http.post(WEATHER_PATH, () => HttpResponse.json(weather)));
+    renderHome({ status: 'online', messages: {} });
+    expect(await screen.findByText('Dados simulados')).toBeInTheDocument();
     expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual([
       'loading',
       'ready',
@@ -161,16 +154,12 @@ describe('Início screen', () => {
     ]);
   });
 
-  it('data arrives card by card', () => {
+  it('without a connection, the weather on screen counts as last data', async () => {
+    server.use(http.post(WEATHER_PATH, () => HttpResponse.json(weather)));
     const { set } = renderHome({ status: 'online', messages: {} });
-    act(() => set({ status: 'online', messages: { 'weather.updated': weather } as never }));
-    expect(cardsOf().map((c) => c.getAttribute('data-status'))).toEqual([
-      'loading',
-      'ready',
-      'loading',
-      'loading',
-      'loading',
-    ]);
+    await screen.findByText('Dados simulados');
+    act(() => set({ status: 'offline', messages: {} }));
+    expect(screen.getByText('Sem conexão, mostrando os últimos dados')).toBeInTheDocument();
   });
 
   it('night (InicioFull_Noite): marks the grid as night by the Sao Paulo hour', () => {
@@ -234,49 +223,5 @@ describe('home mode', () => {
     expect(resolveCardState(true, 1, 'offline')).toEqual({ status: 'ready', data: 1 });
     expect(resolveCardState(false, undefined, 'offline')).toEqual({ status: 'error' });
     expect(resolveCardState(false, undefined, 'online')).toEqual({ status: 'loading' });
-  });
-});
-
-describe('Weather location', () => {
-  afterEach(() => {
-    localStorage.clear();
-    Reflect.deleteProperty(navigator, 'geolocation');
-  });
-
-  it('asks for the position of the device only after the tap', () => {
-    const getCurrentPosition = vi.fn();
-    Object.defineProperty(navigator, 'geolocation', {
-      configurable: true,
-      value: { getCurrentPosition },
-    });
-    vi.stubGlobal('isSecureContext', true);
-    const { client } = fakeClient({
-      status: 'online',
-      messages: {
-        'weather.updated': {
-          type: 'weather.updated',
-          payload: { status: 'error', fetchedAt: null, data: null, cause: 'not_configured' },
-          ts: 1,
-        },
-      },
-    } as unknown as WsClientState);
-    render(
-      <WsProvider client={client}>
-        <LocationProvider>
-          <ToastProvider>
-            <HomeScreen />
-          </ToastProvider>
-        </LocationProvider>
-      </WsProvider>,
-    );
-
-    const button = screen.getByRole('button', { name: 'Usar a localização deste aparelho' });
-    expect(getCurrentPosition).not.toHaveBeenCalled();
-    fireEvent.click(button);
-    return vi
-      .waitFor(() => expect(getCurrentPosition).toHaveBeenCalledOnce())
-      .finally(() => {
-        vi.unstubAllGlobals();
-      });
   });
 });

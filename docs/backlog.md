@@ -181,6 +181,7 @@ Temperatura atual, máxima e mínima, condição e previsão por hora, via Open-
 | [E8-01](https://github.com/moraesrayanne/home-dash/issues/66) | OpenMeteoProvider e módulo de clima no servidor | server, shared | E1-07, E1-08, E1-09 |
 | [E8-02](https://github.com/moraesrayanne/home-dash/issues/67) | Cartão Clima no Início | web | E8-01, E5-02 |
 | [E8-03](https://github.com/moraesrayanne/home-dash/issues/163) | Localização do aparelho para o clima | web | E8-01 |
+| [E8-04](https://github.com/moraesrayanne/home-dash/issues/169) | Clima pela localização de cada aparelho | server, shared, web | E8-01, E8-02, E8-03 |
 
 ### [E9](https://github.com/moraesrayanne/home-dash/issues/10) · Aniversários
 

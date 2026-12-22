@@ -1,9 +1,14 @@
-import { apiError, type AuthState, CONNECTIONS_PATH } from '@hd/shared';
+import {
+  apiError,
+  type AuthState,
+  CONNECTIONS_PATH,
+  WEATHER_PATH,
+  type WeatherResponse,
+} from '@hd/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEEP_ALIVE_MS } from './auth/session.js';
-import { ENABLED_KEY } from './location/reporter.js';
 import { UPLOAD_PATH } from './photos/index.js';
 import { Root } from './Root.js';
 import { createAppRouter, createTestHistory } from './router.js';
@@ -104,19 +109,35 @@ describe('route protection', () => {
     expect(FakeSocket.all).toHaveLength(1);
   });
 
-  it('a device with the location on is only asked for it after the login', async () => {
+  it('the location is only asked for after the login, and never by the photo upload', async () => {
     const getCurrentPosition = vi.fn();
     vi.stubGlobal('isSecureContext', true);
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
       value: { getCurrentPosition },
     });
-    localStorage.setItem(ENABLED_KEY, '1');
+    const noPosition: WeatherResponse = {
+      status: 'error',
+      fetchedAt: null,
+      data: null,
+      cause: 'not_configured',
+      simulated: false,
+      refreshInMs: 60_000,
+    };
+    let requests = 0;
+    server.use(
+      http.post(WEATHER_PATH, () => {
+        requests += 1;
+        return HttpResponse.json(noPosition);
+      }),
+    );
     try {
-      renderAt('/');
-      await passwordField();
-      expect(getCurrentPosition).not.toHaveBeenCalled();
+      const { router } = renderAt(UPLOAD_PATH);
       await tryPassword();
+      await uploadHeading();
+      expect(requests).toBe(0);
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+      await act(() => router.navigate({ to: '/' }));
       await waitFor(() => expect(getCurrentPosition).toHaveBeenCalledTimes(1));
     } finally {
       localStorage.clear();

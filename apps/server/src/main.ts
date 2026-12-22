@@ -18,8 +18,8 @@ import { SettingsService, settingsModule } from './modules/settings/index.js';
 import {
   FakeWeatherProvider,
   OpenMeteoProvider,
-  refreshWeatherOnChange,
-  weatherIntegration,
+  weatherModule,
+  WeatherService,
 } from './modules/weather/index.js';
 import { createCacheStore } from './platform/cache/index.js';
 import { ConfigError, loadConfig } from './platform/config/index.js';
@@ -60,10 +60,7 @@ const logger = createLogger({ level: config.logLevel });
 
 // Settings are read from the database on every use; a change is pushed to the tablets.
 const settings = new SettingsService(database.db, {
-  onChange: (current, previous) => {
-    hub.broadcast('settings.updated', current);
-    refreshWeatherOnChange(runner, current, previous);
-  },
+  onChange: (current) => hub.broadcast('settings.updated', current),
 });
 
 // The calendar (E6-03) and the tasks (E7) ask it for an access token: `google.getAccessToken()`.
@@ -79,17 +76,20 @@ const google = new GoogleConnection({
   onChange: (status) => hub.broadcast('connections.updated', { google: { status } }),
 });
 
-const weatherProvider =
-  config.mode === 'sim'
+// Not an integration of the runner: each device asks for the weather of its own place.
+const simulated = config.mode === 'sim';
+const weather = new WeatherService({
+  provider: simulated
     ? new FakeWeatherProvider()
     : new OpenMeteoProvider({
-        location: () => settings.get().weather,
         onUnknownCode: (code) => logger.warn({ key: 'weather', code }, 'unknown weather code'),
-      });
+      }),
+  simulated,
+  intervalMs: () => settings.get().intervals.weatherSeconds * 1000,
+  logger,
+});
 // The module epics add their integrations to this list.
-const integrations: IntegrationSpec[] = [
-  weatherIntegration(weatherProvider, () => settings.get().intervals.weatherSeconds * 1000),
-];
+const integrations: IntegrationSpec[] = [];
 // The hub asks the runner for the snapshot (served from the cache after a restart) and tells it
 // which screen a tablet opened.
 const hub: WsHub = new WsHub({
@@ -137,6 +137,7 @@ const app = await buildApp({
   modules: [
     auth.module,
     settingsModule(settings, auth.requireSession),
+    weatherModule(weather, auth.requireSession),
     photosModule(photos, auth.requireSession),
     googleModule(google, {
       requireSession: auth.requireSession,

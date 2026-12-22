@@ -1,14 +1,15 @@
 import { cx } from '../../../components/cx.js';
 import { Skeleton } from '../../../components/index.js';
 import { CardShell } from '../CardShell.js';
+import type { LocationStatus } from '../../../weather/index.js';
 import type { CardProps } from '../types.js';
 import type { ClimaData } from './clima-state.js';
 import { ClimaContent } from './ClimaContent.js';
-import { ClimaLocationPrompt, type DeviceLocation } from './ClimaLocationPrompt.js';
+import { ClimaLocationPrompt } from './ClimaLocationPrompt.js';
 
 type ClimaCardProps = CardProps<ClimaData> & {
-  // The button of the `empty` state, which here means "no location saved yet".
-  location?: DeviceLocation | undefined;
+  // Why there is no weather in the `empty` state, which here means "no position of this device".
+  location?: LocationStatus | undefined;
 };
 
 const FRAME = 'h-272 shrink-0';
@@ -24,7 +25,7 @@ export function ClimaCard({ status, data, mode, onRetry, location, className }: 
       status={status === 'ready' ? 'error' : status}
       className={cx(FRAME, className)}
       onRetry={onRetry}
-      empty={{ content: <ClimaLocationPrompt location={location} /> }}
+      empty={{ content: <ClimaLocationPrompt location={location} onRetry={onRetry} /> }}
       error={{ title: 'Clima indisponível', description: 'Sem conexão com o serviço de previsão.' }}
       skeleton={
         <div className="flex min-h-0 flex-1 flex-col justify-between">

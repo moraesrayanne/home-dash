@@ -3,10 +3,10 @@ import { useCallback, useState } from 'react';
 import { App } from './App.js';
 import { SessionGate, SessionProvider, useSession } from './auth/index.js';
 import { useOutageRecovery } from './connection/index.js';
-import { LocationProvider } from './location/index.js';
 import { ToastProvider } from './notices/index.js';
 import { UPLOAD_PATH } from './photos/index.js';
 import { createAppRouter } from './router.js';
+import { WeatherProvider } from './weather/index.js';
 import { useViewReporter, WsProvider, type WsClient } from './ws/index.js';
 
 type Router = ReturnType<typeof createAppRouter>;
@@ -38,11 +38,11 @@ export function Root({ router: given, wsClient }: RootProps) {
     <SessionProvider onLogin={openAfterLogin}>
       <SessionGate>
         <WsProvider client={wsClient}>
-          <LocationProvider>
+          <WeatherProvider>
             <ToastProvider>
               <ConnectedApp router={router} />
             </ToastProvider>
-          </LocationProvider>
+          </WeatherProvider>
         </WsProvider>
       </SessionGate>
     </SessionProvider>

@@ -108,10 +108,10 @@ describe('connection', () => {
     const client = make();
     client.start();
     last().open();
-    last().receive(msg('weather.updated', { t: 20 }));
+    last().receive(msg('tasks.updated', { t: 20 }));
     last().drop();
     expect(client.getState().status).toBe('reconnecting');
-    expect(client.getState().messages['weather.updated']).toBeDefined();
+    expect(client.getState().messages['tasks.updated']).toBeDefined();
     expect(FakeSocket.all).toHaveLength(1);
 
     vi.advanceTimersByTime(999);
@@ -133,7 +133,7 @@ describe('connection', () => {
     last().drop(); // still failing: does not go back to reconnecting
     expect(client.getState().status).toBe('offline');
     vi.advanceTimersByTime(30_000);
-    expect(client.getState().messages['weather.updated']).toBeDefined();
+    expect(client.getState().messages['tasks.updated']).toBeDefined();
 
     last().open(); // network back
     last().receive(msg('snapshot', { fresh: true }));

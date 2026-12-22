@@ -2,19 +2,12 @@ import { z } from 'zod';
 
 /**
  * Panel settings (E1-09): what can be changed without a redeploy. Stored one key per value in
- * the `settings` table (`weather.city`, `pc.cpuTempLimitC`, ...) and exchanged as nested JSON.
+ * the `settings` table (`pc.cpuTempLimitC`, ...) and exchanged as nested JSON.
+ * A row whose key is no longer declared here, such as the location saved by older versions, is ignored.
  * Secrets never live here: the account password hash shares the table but is not a setting.
  */
 
 const seconds = (min: number, max: number) => z.number().int().min(min).max(max);
-
-export const WeatherSettingsSchema = z.object({
-  /** Name shown on the weather card; null until a location is saved. */
-  city: z.string().trim().min(1).max(80).nullable(),
-  /** Null until a location is saved: without one there is no weather, never another city's. */
-  latitude: z.number().min(-90).max(90).nullable(),
-  longitude: z.number().min(-180).max(180).nullable(),
-});
 
 export const PcSettingsSchema = z.object({
   /** Critical CPU temperature in degrees Celsius. */
@@ -42,7 +35,6 @@ export const IntervalSettingsSchema = z.object({
 });
 
 export const SettingsSchema = z.object({
-  weather: WeatherSettingsSchema,
   pc: PcSettingsSchema,
   idle: IdleSettingsSchema,
   intervals: IntervalSettingsSchema,
@@ -54,7 +46,6 @@ export type Settings = z.infer<typeof SettingsSchema>;
  * a default inside a partial patch would silently reset the keys the caller did not send.
  */
 export const DEFAULT_SETTINGS: Settings = {
-  weather: { city: null, latitude: null, longitude: null },
   pc: { cpuTempLimitC: 90, gpuTempLimitC: 83, alarmSound: false },
   idle: { timeoutSeconds: 300 },
   intervals: {
@@ -69,15 +60,6 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Body of `PUT /api/settings`: any subset of the settings; unknown keys are refused. */
 export const SettingsPatchSchema = z
   .object({
-    weather: WeatherSettingsSchema.partial()
-      .strict()
-      .refine(
-        (w) =>
-          (w.latitude === undefined) === (w.longitude === undefined) &&
-          (w.latitude === null) === (w.longitude === null),
-        { message: 'Informe latitude e longitude juntas.', path: ['latitude'] },
-      )
-      .optional(),
     pc: PcSettingsSchema.partial().strict().optional(),
     idle: IdleSettingsSchema.partial().strict().optional(),
     intervals: IntervalSettingsSchema.partial().strict().optional(),

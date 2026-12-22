@@ -1,21 +1,16 @@
-import type { Settings } from '@hd/shared';
+import type { Position } from '@hd/shared';
 
-export type Coordinates = { latitude: number; longitude: number };
-
-/** A smaller move than this keeps the saved position: the weather would be the same. */
-export const MIN_MOVE_KM = 5;
+/**
+ * Closer than this it is the same place: the weather would be the same, and a reading that
+ * wavers between two rounded positions does not make the card load again.
+ */
+export const SAME_PLACE_KM = 5;
 
 const EARTH_RADIUS_KM = 6371;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
-const twoDecimals = (value: number) => Math.round(value * 100) / 100;
-
-/** Two decimal places, about 1 km: enough for the weather, and not the exact address. */
-export function roundCoordinates({ latitude, longitude }: Coordinates): Coordinates {
-  return { latitude: twoDecimals(latitude), longitude: twoDecimals(longitude) };
-}
 
 /** Great-circle distance (haversine). */
-export function distanceKm(a: Coordinates, b: Coordinates): number {
+export function distanceKm(a: Position, b: Position): number {
   const h =
     Math.sin(radians(b.latitude - a.latitude) / 2) ** 2 +
     Math.cos(radians(a.latitude)) *
@@ -25,11 +20,4 @@ export function distanceKm(a: Coordinates, b: Coordinates): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-/** Whether the device is far enough from the position saved on the server to replace it. */
-export function hasMoved(
-  { latitude, longitude }: Settings['weather'],
-  position: Coordinates,
-): boolean {
-  if (latitude === null || longitude === null) return true;
-  return distanceKm({ latitude, longitude }, position) >= MIN_MOVE_KM;
-}
+export const isSamePlace = (a: Position, b: Position) => distanceKm(a, b) < SAME_PLACE_KM;

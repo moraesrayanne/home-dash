@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url';
 import type { IntegrationState, View } from '@hd/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTaskProvider } from '../../modules/tasks/providers/fake-task-provider.js';
-import { FakeWeatherProvider } from '../../modules/weather/providers/fake-weather-provider.js';
 import { FakeTimers } from '../../test/fake-timers.js';
 import { createCacheStore } from '../cache/index.js';
 import { openAndMigrate, type DbHandle } from '../db/index.js';
@@ -66,12 +65,12 @@ function makeRunner(
   return runner;
 }
 
-const weatherSpec = (
+const mainSpec = (
   fetch: IntegrationSpec['fetch'],
   extra: Partial<IntegrationSpec> = {},
 ): IntegrationSpec => ({
-  key: 'weather',
-  message: 'weather.updated',
+  key: 'calendar',
+  message: 'calendar.updated',
   intervalMs: 15 * MIN,
   fetch,
   ...extra,
@@ -79,36 +78,35 @@ const weatherSpec = (
 
 describe('polling', () => {
   it('runs right away, caches the value and publishes it as ok', async () => {
-    const provider = new FakeWeatherProvider({ now: () => new Date(clock.now()) });
     await tablet();
-    const runner = makeRunner([weatherSpec(() => provider.getWeather())]);
+    const runner = makeRunner([mainSpec(() => Promise.resolve({ t: 1 }))]);
     runner.start();
     await clock.advance(0);
 
-    const state = runner.get('weather')!;
+    const state = runner.get('calendar')!;
     expect(state.status).toBe('ok');
     expect(state.fetchedAt).toBe(clock.now());
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.type).toBe('weather.updated');
+    expect(sent[0]!.type).toBe('calendar.updated');
     expect(sent[0]!.payload.status).toBe('ok');
-    expect(createCacheStore(handle.db).get('weather')?.fetchedAt).toBe(clock.now());
+    expect(createCacheStore(handle.db).get('calendar')?.fetchedAt).toBe(clock.now());
   });
 
   it('repeats at each integration interval', async () => {
     const tasks = new FakeTaskProvider();
     const fetchTasks = vi.fn(() => tasks.listTasks());
-    const fetchWeather = vi.fn(() => new FakeWeatherProvider().getWeather());
+    const fetchMain = vi.fn(() => Promise.resolve({ t: 1 }));
     const runner = makeRunner([
       { key: 'tasks', message: 'tasks.updated', intervalMs: 2 * MIN, fetch: fetchTasks },
-      weatherSpec(fetchWeather),
+      mainSpec(fetchMain),
     ]);
     runner.start();
     await clock.advance(0);
     await clock.advance(10 * MIN);
     expect(fetchTasks).toHaveBeenCalledTimes(6); // 0, 2, 4, 6, 8, 10 min
-    expect(fetchWeather).toHaveBeenCalledTimes(1);
+    expect(fetchMain).toHaveBeenCalledTimes(1);
     await clock.advance(5 * MIN);
-    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(fetchMain).toHaveBeenCalledTimes(2);
   });
 
   it('never overlaps runs of the same integration', async () => {
@@ -149,7 +147,7 @@ describe('polling', () => {
   it('stops cleanly: no timers left, in-flight run aborted and discarded', async () => {
     let signal: AbortSignal | undefined;
     const runner = makeRunner([
-      weatherSpec((s) => {
+      mainSpec((s) => {
         signal = s;
         return new Promise(() => undefined); // never answers
       }),
@@ -159,64 +157,64 @@ describe('polling', () => {
     await runner.stop();
     expect(signal?.aborted).toBe(true);
     expect(clock.pending).toBe(0);
-    expect(runner.get('weather')).toBeUndefined();
+    expect(runner.get('calendar')).toBeUndefined();
     expect(sent).toHaveLength(0);
-    expect(createCacheStore(handle.db).get('weather')).toBeUndefined();
+    expect(createCacheStore(handle.db).get('calendar')).toBeUndefined();
     await clock.advance(60 * MIN);
     expect(sent).toHaveLength(0);
   });
 
   it('does not publish or cache a result that arrives after stop', async () => {
     let resolve!: (v: unknown) => void;
-    const runner = makeRunner([weatherSpec(() => new Promise((r) => (resolve = r)))]);
+    const runner = makeRunner([mainSpec(() => new Promise((r) => (resolve = r)))]);
     runner.start();
     await clock.advance(0);
     const stopped = runner.stop();
     resolve({ late: true });
     await stopped;
-    expect(createCacheStore(handle.db).get('weather')).toBeUndefined();
+    expect(createCacheStore(handle.db).get('calendar')).toBeUndefined();
   });
 });
 
 describe('cache', () => {
   const seed = (fetchedAt: number) =>
-    createCacheStore(handle.db).set('weather', { t: 20 }, fetchedAt);
+    createCacheStore(handle.db).set('calendar', { t: 20 }, fetchedAt);
 
   it('serves the cached value at once after a restart, before any fetch (hit)', () => {
     seed(clock.now() - MIN);
-    const runner = makeRunner([weatherSpec(() => new Promise(() => undefined))]);
+    const runner = makeRunner([mainSpec(() => new Promise(() => undefined))]);
     expect(runner.snapshot()).toEqual({
-      weather: { status: 'ok', fetchedAt: clock.now() - MIN, data: { t: 20 } },
+      calendar: { status: 'ok', fetchedAt: clock.now() - MIN, data: { t: 20 } },
     });
   });
 
   it('has nothing to serve on a miss: the key is absent from the snapshot', () => {
-    const runner = makeRunner([weatherSpec(() => new Promise(() => undefined))]);
+    const runner = makeRunner([mainSpec(() => new Promise(() => undefined))]);
     expect(runner.snapshot()).toEqual({});
   });
 
   it('marks an expired value stale (older than 3 intervals)', () => {
     seed(clock.now() - 46 * MIN);
-    const runner = makeRunner([weatherSpec(() => new Promise(() => undefined))]);
-    expect(runner.get('weather')).toMatchObject({ status: 'stale', cause: 'expired' });
+    const runner = makeRunner([mainSpec(() => new Promise(() => undefined))]);
+    expect(runner.get('calendar')).toMatchObject({ status: 'stale', cause: 'expired' });
   });
 
   it('turns ok into stale as time passes, with no fetch', async () => {
     seed(clock.now());
     const runner = makeRunner([
-      weatherSpec(() => new Promise(() => undefined), { staleAfterMs: 5 * MIN }),
+      mainSpec(() => new Promise(() => undefined), { staleAfterMs: 5 * MIN }),
     ]);
-    expect(runner.get('weather')?.status).toBe('ok');
+    expect(runner.get('calendar')?.status).toBe('ok');
     await clock.advance(6 * MIN);
-    expect(runner.get('weather')?.status).toBe('stale');
+    expect(runner.get('calendar')?.status).toBe('stale');
   });
 
   it('refreshes right after a restart and replaces the cached value', async () => {
     seed(clock.now() - 10 * MIN);
-    const runner = makeRunner([weatherSpec(() => Promise.resolve({ t: 25 }))]);
+    const runner = makeRunner([mainSpec(() => Promise.resolve({ t: 25 }))]);
     runner.start();
     await clock.advance(0);
-    expect(runner.get('weather')).toEqual({
+    expect(runner.get('calendar')).toEqual({
       status: 'ok',
       fetchedAt: clock.now(),
       data: { t: 25 },
@@ -225,7 +223,7 @@ describe('cache', () => {
 
   it('delivers the cache in the hub snapshot to a new tablet', async () => {
     seed(clock.now());
-    const runner = makeRunner([weatherSpec(() => new Promise(() => undefined))]);
+    const runner = makeRunner([mainSpec(() => new Promise(() => undefined))]);
     const frames: string[] = [];
     const snapshotHub = new WsHub({ now: clock.now, snapshot: () => runner.snapshot() });
     await snapshotHub.connect('tablet', { send: (d) => frames.push(d), close: () => undefined });
@@ -234,7 +232,7 @@ describe('cache', () => {
       payload: Record<string, IntegrationState>;
     };
     expect(snapshot.type).toBe('snapshot');
-    expect(snapshot.payload['weather']).toMatchObject({ status: 'ok', data: { t: 20 } });
+    expect(snapshot.payload['calendar']).toMatchObject({ status: 'ok', data: { t: 20 } });
   });
 
   it('ignores a cache that cannot be read and still works', async () => {
@@ -245,10 +243,10 @@ describe('cache', () => {
       set: () => undefined,
       delete: () => undefined,
     };
-    const runner = makeRunner([weatherSpec(() => Promise.resolve(1))], { cache: broken });
+    const runner = makeRunner([mainSpec(() => Promise.resolve(1))], { cache: broken });
     runner.start();
     await clock.advance(0);
-    expect(runner.get('weather')?.status).toBe('ok');
+    expect(runner.get('calendar')?.status).toBe('ok');
   });
 
   it('keeps serving a good fetch when the cache write fails', async () => {
@@ -259,10 +257,10 @@ describe('cache', () => {
       },
       delete: () => undefined,
     };
-    const runner = makeRunner([weatherSpec(() => Promise.resolve(1))], { cache: broken });
+    const runner = makeRunner([mainSpec(() => Promise.resolve(1))], { cache: broken });
     runner.start();
     await clock.advance(0);
-    expect(runner.get('weather')).toMatchObject({ status: 'ok', data: 1 });
+    expect(runner.get('calendar')).toMatchObject({ status: 'ok', data: 1 });
   });
 });
 
@@ -270,10 +268,9 @@ describe('failure and recovery', () => {
   it('delivers the last value as stale when the provider throws, and the others carry on', async () => {
     await tablet();
     let broken = false;
-    const weather = new FakeWeatherProvider();
     const tasks = new FakeTaskProvider();
     const runner = makeRunner([
-      weatherSpec(() => (broken ? Promise.reject(new Error('api down')) : weather.getWeather())),
+      mainSpec(() => (broken ? Promise.reject(new Error('api down')) : Promise.resolve({ t: 1 }))),
       {
         key: 'tasks',
         message: 'tasks.updated',
@@ -283,25 +280,25 @@ describe('failure and recovery', () => {
     ]);
     runner.start();
     await clock.advance(0);
-    const goodData = runner.get('weather')!.data;
+    const goodData = runner.get('calendar')!.data;
 
     broken = true;
     await clock.advance(15 * MIN);
-    const state = runner.get('weather')!;
+    const state = runner.get('calendar')!;
     expect(state.status).toBe('stale');
     expect(state.cause).toBe('provider_error');
     expect(state.data).toEqual(goodData); // failure does not erase the last value
-    expect(createCacheStore(handle.db).get('weather')?.value).toEqual(goodData);
-    expect(sent.filter((m) => m.type === 'weather.updated').at(-1)?.payload.status).toBe('stale');
+    expect(createCacheStore(handle.db).get('calendar')?.value).toEqual(goodData);
+    expect(sent.filter((m) => m.type === 'calendar.updated').at(-1)?.payload.status).toBe('stale');
     expect(runner.get('tasks')?.status).toBe('ok');
     expect(sent.filter((m) => m.type === 'tasks.updated').length).toBeGreaterThan(3);
   });
 
   it('reports error, with no data, when it fails before ever having a value', async () => {
-    const runner = makeRunner([weatherSpec(() => Promise.reject(new Error('nope')))]);
+    const runner = makeRunner([mainSpec(() => Promise.reject(new Error('nope')))]);
     runner.start();
     await clock.advance(0);
-    expect(runner.get('weather')).toEqual({
+    expect(runner.get('calendar')).toEqual({
       status: 'error',
       fetchedAt: null,
       data: null,
@@ -312,23 +309,23 @@ describe('failure and recovery', () => {
   it('recovers to ok on the next success', async () => {
     let broken = true;
     const runner = makeRunner([
-      weatherSpec(() => (broken ? Promise.reject(new Error('x')) : Promise.resolve({ t: 1 })), {
+      mainSpec(() => (broken ? Promise.reject(new Error('x')) : Promise.resolve({ t: 1 })), {
         intervalMs: MIN,
       }),
     ]);
     runner.start();
     await clock.advance(0);
-    expect(runner.get('weather')?.status).toBe('error');
+    expect(runner.get('calendar')?.status).toBe('error');
     broken = false;
     await clock.advance(MIN);
-    expect(runner.get('weather')).toMatchObject({ status: 'ok', data: { t: 1 } });
-    expect(runner.get('weather')).not.toHaveProperty('cause');
+    expect(runner.get('calendar')).toMatchObject({ status: 'ok', data: { t: 1 } });
+    expect(runner.get('calendar')).not.toHaveProperty('cause');
   });
 
   it('times out a provider that hangs and keeps the last value', async () => {
     let hang = false;
     const runner = makeRunner([
-      weatherSpec(() => (hang ? new Promise(() => undefined) : Promise.resolve({ t: 1 })), {
+      mainSpec(() => (hang ? new Promise(() => undefined) : Promise.resolve({ t: 1 })), {
         intervalMs: MIN,
         timeoutMs: 5_000,
       }),
@@ -337,9 +334,9 @@ describe('failure and recovery', () => {
     await clock.advance(0);
     hang = true;
     await clock.advance(MIN);
-    expect(runner.get('weather')?.status).toBe('ok'); // attempt still running
+    expect(runner.get('calendar')?.status).toBe('ok'); // attempt still running
     await clock.advance(5_000);
-    expect(runner.get('weather')).toMatchObject({
+    expect(runner.get('calendar')).toMatchObject({
       status: 'stale',
       cause: 'timeout',
       data: { t: 1 },
@@ -349,7 +346,7 @@ describe('failure and recovery', () => {
   it('aborts the signal on timeout', async () => {
     let signal: AbortSignal | undefined;
     const runner = makeRunner([
-      weatherSpec(
+      mainSpec(
         (s) => {
           signal = s;
           return new Promise(() => undefined);
@@ -364,13 +361,13 @@ describe('failure and recovery', () => {
 
   it('survives a provider that throws synchronously', async () => {
     const runner = makeRunner([
-      weatherSpec(() => {
+      mainSpec(() => {
         throw new Error('sync');
       }),
     ]);
     runner.start();
     await clock.advance(0);
-    expect(runner.get('weather')?.status).toBe('error');
+    expect(runner.get('calendar')?.status).toBe('error');
   });
 
   it('never logs what an integration returned or its error text', async () => {
@@ -382,7 +379,7 @@ describe('failure and recovery', () => {
     let fail = false;
     const runner = makeRunner(
       [
-        weatherSpec(
+        mainSpec(
           () =>
             fail
               ? Promise.reject(new Error('token=SECRET'))
@@ -400,14 +397,14 @@ describe('failure and recovery', () => {
     const all = logs.join('\n');
     expect(all).not.toContain('PAYLOAD');
     expect(all).not.toContain('SECRET');
-    expect(all).toContain('"key":"weather"');
+    expect(all).toContain('"key":"calendar"');
   });
 });
 
 describe('backoff and circuit breaker', () => {
   it('waits longer after each failure, never calling faster than the interval', async () => {
     const fetch = vi.fn(() => Promise.reject(new Error('down')));
-    const runner = makeRunner([weatherSpec(fetch, { intervalMs: 10_000 })], {
+    const runner = makeRunner([mainSpec(fetch, { intervalMs: 10_000 })], {
       policy: { jitter: 0, breakerThreshold: 99, maxBackoffMs: 80_000 },
     });
     runner.start();
@@ -431,7 +428,7 @@ describe('backoff and circuit breaker', () => {
 
   it('applies jitter to the wait', async () => {
     const fetch = vi.fn(() => Promise.reject(new Error('down')));
-    const runner = makeRunner([weatherSpec(fetch, { intervalMs: 10_000 })], {
+    const runner = makeRunner([mainSpec(fetch, { intervalMs: 10_000 })], {
       random: () => 0.5,
       policy: { jitter: 0.2 },
     });
@@ -446,7 +443,7 @@ describe('backoff and circuit breaker', () => {
   it('returns to the normal interval after a success', async () => {
     let fail = true;
     const fetch = vi.fn(() => (fail ? Promise.reject(new Error('x')) : Promise.resolve(1)));
-    const runner = makeRunner([weatherSpec(fetch, { intervalMs: 10_000 })], {
+    const runner = makeRunner([mainSpec(fetch, { intervalMs: 10_000 })], {
       policy: { jitter: 0 },
     });
     runner.start();
@@ -461,7 +458,7 @@ describe('backoff and circuit breaker', () => {
 
   it('opens the circuit after repeated failures: long cooldown and cause circuit_open', async () => {
     const fetch = vi.fn(() => Promise.reject(new Error('down')));
-    const runner = makeRunner([weatherSpec(fetch, { intervalMs: 1_000 })], {
+    const runner = makeRunner([mainSpec(fetch, { intervalMs: 1_000 })], {
       policy: { jitter: 0, breakerThreshold: 3, breakerCooldownMs: 10 * MIN, maxBackoffMs: 4_000 },
     });
     runner.start();
@@ -469,7 +466,7 @@ describe('backoff and circuit breaker', () => {
     await clock.advance(1_000); // 2
     await clock.advance(2_000); // 3 -> circuit opens
     expect(fetch).toHaveBeenCalledTimes(3);
-    expect(runner.get('weather')?.cause).toBe('circuit_open');
+    expect(runner.get('calendar')?.cause).toBe('circuit_open');
     await clock.advance(10 * MIN - 1);
     expect(fetch).toHaveBeenCalledTimes(3);
     await clock.advance(1); // trial call after the cooldown

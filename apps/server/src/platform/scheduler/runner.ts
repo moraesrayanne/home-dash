@@ -20,11 +20,11 @@ import type { CacheStore } from '../cache/index.js';
 /** Messages that carry the state of one integration. */
 export type IntegrationMessageType = Extract<
   ServerMessageType,
-  'calendar.updated' | 'tasks.updated' | 'weather.updated' | 'device.updated' | 'player.updated'
+  'calendar.updated' | 'tasks.updated' | 'device.updated' | 'player.updated'
 >;
 
 export interface IntegrationSpec<T = unknown> {
-  /** Cache key and key inside the `snapshot` (for example `weather`). */
+  /** Cache key and key inside the `snapshot` (for example `tasks`). */
   key: string;
   /** Message that publishes each new state. */
   message: IntegrationMessageType;
@@ -94,13 +94,6 @@ class StoppedError extends Error {
   constructor() {
     super('runner stopped');
     this.name = 'StoppedError';
-  }
-}
-
-class SupersededError extends Error {
-  constructor() {
-    super('integration source changed');
-    this.name = 'SupersededError';
   }
 }
 
@@ -217,20 +210,6 @@ export class IntegrationRunner {
     return this.run(rt);
   }
 
-  /**
-   * The source changed (for example, another city): the current value belongs to the old one, so
-   * it is dropped from memory, cache and screen, a run in progress is discarded and a new one starts.
-   */
-  async invalidate(key: string): Promise<void> {
-    const rt = this.runtimes.get(key);
-    if (!rt) throw new Error(`unknown integration: ${key}`);
-    const { inflight } = rt;
-    rt.abort?.abort(new SupersededError());
-    this.drop(rt, 'source_changed');
-    await inflight;
-    if (this.running) await this.run(rt);
-  }
-
   /** Hub hook: a tablet opened `view`; refresh what that screen shows, unless it just ran. */
   onViewChanged(view: View): void {
     if (!this.running) return;
@@ -301,8 +280,7 @@ export class IntegrationRunner {
       abort.signal.throwIfAborted();
       this.succeed(rt, data ?? null, started);
     } catch (err) {
-      // Whoever superseded this run starts the next one.
-      if (!this.running || err instanceof SupersededError) return;
+      if (!this.running) return;
       if (err instanceof NotConfiguredError) this.drop(rt, 'not_configured');
       else this.fail(rt, err, started);
     } finally {

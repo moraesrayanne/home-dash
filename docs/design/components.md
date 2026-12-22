@@ -86,23 +86,25 @@ A grade e os cinco cartões ficam em `apps/web/src/home/`. Cada cartão tem a su
 
 - **Contrato:** todo cartão recebe `{ status, data, mode, onRetry }`. `status` é `loading`, `empty`, `error` ou `ready`. O `CardShell` desenha a moldura e o estado.
 - **Erro:** aviso discreto (`InlineAlert`) dentro do cartão; os outros seguem. O botão de tentar de novo só aparece se houver `onRetry`.
-- **Status vindo do hub:** um cartão com conteúdo real lê `status`, `data` e `cause` da integração (veja o Clima abaixo). Os que ainda são provisórios seguem a regra antiga: com mensagem recebida o cartão fica `ready` (e continua assim se a conexão cair); sem mensagem fica `loading` e passa a `error` quando o cliente WebSocket desiste (`offline`).
+- **Status vindo do hub:** um cartão com conteúdo real lê `status`, `data` e `cause` da integração (no Clima eles vêm de uma requisição do próprio aparelho, veja abaixo). Os que ainda são provisórios seguem a regra antiga: com mensagem recebida o cartão fica `ready` (e continua assim se a conexão cair); sem mensagem fica `loading` e passa a `error` quando o cliente WebSocket desiste (`offline`).
 - **Modo da tela** (`home-mode.ts`): `loading` (todos carregando), `offline` (sem internet, com o chip no cabeçalho), `night` (das 21h às 4h59 em America/Sao_Paulo) e `day`. Dia livre e dia cheio não são modos: vêm do status e do conteúdo dos cartões.
-- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`. Para o Clima há também `clima-sol` (e as outras variações), `clima-antigo`, `clima-sem-local`, `clima-local-pedindo` e `clima-local-bloqueado`, com leituras inventadas (`weather-samples.ts`).
+- **Ver os estados no navegador:** em desenvolvimento, `/?estado=carregando`, `sem-internet`, `dia-livre`, `dia-cheio`, `noite` ou `um-com-erro`. Para o Clima há também `clima-sol` (e as outras variações), `clima-antigo`, `clima-simulado`, `clima-local-aguardando`, `clima-local-pedindo`, `clima-local-indisponivel` e `clima-local-bloqueado`, com leituras inventadas (`weather-samples.ts`).
 
 ## Cartão Clima (E8-02)
 
 Em `home/cards/clima/`. Segue o [DS_08](design-system/DS_08_Cartao_Clima.dc.html), com estas decisões da mantenedora (2026-12-22): crédito da Open-Meteo na primeira linha; sem UV, visibilidade, fase da lua e selos de alerta.
 
-| O que chega do servidor | O que o cartão mostra |
+| Situação | O que o cartão mostra |
 | --- | --- |
-| nada ainda, ou `source_changed` | carregando (erro, se a conexão já foi dada como perdida) |
+| lendo a posição, ou esperando a resposta | carregando (erro, se a conexão já foi dada como perdida) |
+| pergunta do navegador aberta | "De onde você quer ver o clima?" e o que falta fazer, sem botão |
+| localização negada, ou sem posição nenhuma | a mesma pergunta, com o motivo e o botão de localização |
 | `ok` | o clima |
 | `stale` com dados, ou leitura com 1 hora ou mais | o clima e "Atualizado às 08:10", com ícone |
-| `error` sem dados, ou dados fora do contrato | "Clima indisponível" |
-| `not_configured` | "De onde você quer ver o clima?" e o botão de localização |
+| `error` sem dados, ou o nosso servidor sem responder | "Clima indisponível" e o botão de tentar de novo |
+| `simulated` | o clima e "Dados simulados" no lugar do crédito |
 
-- **Depois de recarregar:** o estado vem no `snapshot`. `latestState` (`ws/latest-state.ts`) escolhe o mais recente entre ele e a mensagem do módulo; os próximos cartões podem usar a mesma função.
+- **De onde vem:** `apps/web/src/weather` pede o clima do lugar do aparelho enquanto o Início está aberto e o mantém ao trocar de aba. Os cartões que vêm do hub usam `latestState` (`ws/latest-state.ts`), que escolhe o mais recente entre o `snapshot` e a mensagem do módulo.
 - **Fundo:** `--weather-bg-<variação>` no `theme.css`, aplicado pelo utilitário `weather-glass` sobre o `bg-glass`. Sem conexão, o `stale-data` cobre a cor como nos outros cartões.
 - **Neve:** não foi desenhada. Usa o fundo da neblina e a nuvem da chuva com flocos, **a validar com a mantenedora**.
 - **Horas:** no fuso do aparelho, porque a previsão é do lugar onde ele está. O relógio e o resto do painel seguem America/Sao_Paulo.
