@@ -49,16 +49,46 @@ function classify(error: FastifyError): { status: number; body: ApiError } {
   return { status: 500, body: apiError('INTERNAL_ERROR') };
 }
 
+export interface ErrorHandlingOptions {
+  /**
+   * When true, `@fastify/static` is registered (production) and client-side routes
+   * (GET/HEAD, not `/api` or `/ws`, no file extension) answer with the web `index.html`.
+   */
+  spaFallback?: boolean;
+}
+
+/** True for a path the web router owns: not the API, not the socket, not a file request. */
+export function isClientRoute(url: string): boolean {
+  const path = url.split('?')[0] ?? '';
+  if (path === '/api' || path.startsWith('/api/')) return false;
+  if (path === '/ws' || path.startsWith('/ws/')) return false;
+  const lastSegment = path.slice(path.lastIndexOf('/') + 1);
+  return !lastSegment.includes('.');
+}
+
 /**
  * Installs the central error handler and the 404 handler.
  * Internal errors are logged in full but answered with a generic message, never the real one.
  */
-export function installErrorHandling(app: FastifyInstance): void {
+export function installErrorHandling(
+  app: FastifyInstance,
+  { spaFallback = false }: ErrorHandlingOptions = {},
+): void {
   app.setErrorHandler((error: FastifyError, request: FastifyRequest, reply: FastifyReply) => {
     const { status, body } = classify(error);
     if (status >= 500) request.log.error({ err: error }, 'request failed');
     return reply.status(status).send(body);
   });
 
-  app.setNotFoundHandler((_request, reply) => reply.status(404).send(apiError('NOT_FOUND')));
+  app.setNotFoundHandler((request, reply) => {
+    const isRead = request.method === 'GET' || request.method === 'HEAD';
+    if (spaFallback && isRead && isClientRoute(request.url)) {
+      return reply
+        .status(200)
+        .header('Cache-Control', 'no-cache')
+        .type('text/html; charset=utf-8')
+        .sendFile('index.html');
+    }
+    return reply.status(404).send(apiError('NOT_FOUND'));
+  });
 }
