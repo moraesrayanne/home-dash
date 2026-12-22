@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "typecheck": "yarn run -T tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
     "vitest": "^5.1.2"
   },
   "exports": {

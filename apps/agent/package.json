@@ -7,13 +7,15 @@
     "dev": "tsx watch src/main.ts",
     "build": "node build.mjs",
     "typecheck": "yarn run -T tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@hd/shared": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2"

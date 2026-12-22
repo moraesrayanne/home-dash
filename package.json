@@ -19,7 +19,8 @@
     "test": "yarn test:lint && yarn workspaces foreach --all --parallel run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:lint": "node --test tools/lint/"
+    "test:lint": "node --test tools/lint/",
+    "test:coverage": "yarn workspaces foreach --all --parallel run test:coverage"
   },
   "devDependencies": {
     "@eslint/js": "^9",
