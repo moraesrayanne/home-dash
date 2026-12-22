@@ -5,6 +5,13 @@
 
 ---
 
+> [!IMPORTANT]
+> **Primeira versão pequena (decisão da mantenedora, 2026-12-22).** Antes de seguir o backlog inteiro, o painel vai para o tablet só com o Início: clima, "Seu dia" e "Para hoje" com dados reais. Depois de cerca de uma semana de uso, o resto é refinado com base no que ela notar.
+>
+> - **Entram:** E4 (VPS e tablet), E6, E7 e E8.
+> - **Pausados, não cancelados:** E9 (aniversários), E10 (aba Agenda), E11 e E12 (casa), E13 (Spotify), E14 (PC) e o que falta do E15 (fotos e modo ocioso).
+> - Antes de construir cada cartão, a mantenedora aprova uma prévia dele.
+
 ## 1. Como ler
 
 - **Fase (marco)** → **Épico** → **Tarefa**. Cada tarefa vira uma issue no GitHub, em português; cada épico é uma issue com as tarefas como sub-issues.
