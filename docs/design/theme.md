@@ -21,10 +21,27 @@ Como os tokens de [`tokens.md`](tokens.md) chegam ao código do `apps/web`.
 
 ## Decisões
 
-- **Temas:** só a direção Azul está tokenizada. Floresta e Noite (Configurações, Aparência) não têm tokens no design system e ficam para uma tarefa própria; o `theme.css` usa variáveis na raiz, então um tema futuro pode sobrescrevê-las sem mudar os componentes. O design define só o modo escuro (`color-scheme: dark`); não há modo claro.
+- **Temas:** Azul (o do `@theme`), Floresta e Noite; veja a seção abaixo. O design define só o modo escuro (`color-scheme: dark`); não há modo claro.
 - **Alvos de toque:** o desenho mantém 36 a 52 px, mas o CONTRIBUTING exige 56 px. O token `--touch-target: 56px` existe para os componentes (E2-04) ampliarem a área clicável (por exemplo com padding ou pseudo-elemento) sem mudar o desenho.
 - **Movimento reduzido:** com `prefers-reduced-motion: reduce`, animações e transições são encerradas. O componente de spinner deve ter um estado estático legível (o arco parado).
 - **Estilos tipográficos:** são 29, não 31: `body-on-card` e `caption-time` só diferem de `body` e `caption` pela cor e por números tabulares (`tabular-nums`).
+
+## Temas (E5-04)
+
+O design system só tem tokens do Azul. As cores de Floresta e Noite vêm das miniaturas do [AzulConfig](azul/AzulConfig.dc.html) (fundo, destaque e cor de ação); as demais foram derivadas delas, **a validar com a mantenedora**.
+
+| O que | Onde |
+| --- | --- |
+| Cores que cada tema muda | `theme.css`, em `:root[data-theme='...']`, e `themes` em `tokens.ts` (um teste compara os dois) |
+| Escolha e modo automático | configurações do servidor, `appearance.theme` e `appearance.autoNight`: valem para todos os aparelhos |
+| Horário da noite (22:00 às 06:30, São Paulo) | `active-theme.ts` |
+| Aplicar na página | `ThemeSync.tsx`; `public/theme.js` repete o último tema antes da primeira pintura, para não piscar o Azul |
+
+- **Para ajustar uma cor**, mude `theme.css` e `tokens.ts`: `contrast.test.ts` mede os três temas.
+- **Destaque do Seu dia:** claro em Floresta e Noite, por isso o texto dele tem token próprio (`text-on-hero`), escuro nesses dois. O mesmo para o que fica sobre a cor de ação cheia (`text-on-accent-solid`).
+- **Clima:** o cartão mantém o azul do céu nos três. A cor dele fala do tempo, não do tema.
+- **Miniaturas:** a classe `theme-scope` com `themeVars(tema)` pinta um elemento com as cores de um tema que não está em uso.
+- O brilho principal da Floresta tem opacidade .55, e não .85 como na miniatura, para o texto chegar a 4,5:1.
 
 ## Contraste
 

@@ -63,7 +63,7 @@ Em `apps/web/src/settings/`, seguindo o [AzulConfig](azul/AzulConfig.dc.html): m
 | Tema | No design | No código | Motivo |
 | --- | --- | --- | --- |
 | Seções | Aparência, Notificações, Casa, PC, Sobre | Aparência, Conexões, Sobre | Só o que já funciona; Conexões não foi desenhada |
-| Temas | três para escolher e o modo noite | só o Azul, como tema atual, sem controle | Floresta e Noite são a E5-04 |
+| Modo noite automático | ligado | desligado até ela ligar | Nada muda sozinho sem ela pedir |
 | Rodapé, à esquerda | "Casa online" e "PC conectado" | vazio | Épicos pausados |
 | Cabeçalho | 104 px, com o nome da casa e a cidade | 64 px, sem eles | O mesmo das outras telas ([`tokens.md`](tokens.md)) |
 | Itens do menu | 52 px | 56 px | Alvo de toque |
@@ -71,8 +71,9 @@ Em `apps/web/src/settings/`, seguindo o [AzulConfig](azul/AzulConfig.dc.html): m
 
 - **Voltar** leva à última aba aberta; aberta direto pelo endereço, ao Início.
 - **Foco:** vai para o título ao abrir e para a engrenagem ao voltar.
+- **Aparência:** os três temas são botões de rádio; a escolha aparece na hora e volta à salva se o servidor recusar. O chip diz o tema que está na tela, que à noite pode ser o Noite.
 - **Sobre:** versão do servidor, crédito das fontes de dados (em texto, porque o quiosque não tem como voltar de outro site) e sair, com confirmação.
-- **Sem conexão:** a tela abre e não é esmaecida. Conectar, desconectar e sair ficam desabilitados, com o motivo ao lado.
+- **Sem conexão:** a tela abre e não é esmaecida. Trocar o tema, conectar, desconectar e sair ficam desabilitados, com o motivo ao lado.
 - **Seção nova:** acrescente em `settings/paths.ts` e no `router.tsx`, com `SettingsSection` e `SettingsBlock`.
 
 ## Conexões (E6-02)

@@ -163,6 +163,6 @@ O conteúdo desses cartões e variações já está descrito em DS_07 a DS_11 (c
 - **Dados do design:** os textos de exemplo são sintéticos (compromissos genéricos, nomes como Ana, Carlos e Marina). Três detalhes parecem vir do setup real da mantenedora e foram mantidos por serem marcadores de design, mas devem ser trocados por dados de configuração na implementação: a saudação "Rayanne", o rótulo "Casa da Ray" e a cidade "Belo Horizonte"; e os nomes de hardware do PC (Core i5-13420H, RTX 4050 Laptop). Nenhum e-mail, endereço, IP, token ou foto real foi encontrado.
 - **Telas fora do escopo do PRD:** criar compromisso, álbuns de fotos e métricas extras do PC. Decisões em aberto nas tarefas E10-01, E15-03 e E14-05.
 - **Estados ainda não desenhados:** alerta térmico no Início e "reconectando" (a E2-06 propôs um, em [`components.md`](components.md); espera a validação da mantenedora).
-- **Temas:** `AzulConfig` mostra Azul, Floresta e Noite em Aparência e um modo noite automático; só o Azul tem tokens (ver [`tokens.md`](tokens.md)).
+- **Temas:** `AzulConfig` mostra Azul, Floresta e Noite em Aparência e um modo noite automático; os tokens são do Azul, e as cores dos outros dois foram tiradas das miniaturas (E5-04, ver [`theme.md`](theme.md)).
 - **Alvos de toque:** o design usa botões de 36 a 52 px; o CONTRIBUTING pede 56 px. Detalhes em [`tokens.md`](tokens.md).
 - Não há tela de login no design: a E3-04 propôs uma (`apps/web/src/auth/LoginScreen.tsx`), com os componentes e tokens existentes. A aparência espera a validação da mantenedora.

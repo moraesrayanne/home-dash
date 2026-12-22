@@ -14,7 +14,7 @@ export function Eyebrow({ as: Tag = 'p', tone = 'default', className, ...rest }:
       className={cx(
         'm-0 uppercase',
         tone === 'default' ? 'text-eyebrow' : 'text-eyebrow-hero',
-        tone === 'hero' ? 'text-text-on-accent' : 'text-text-secondary',
+        tone === 'hero' ? 'text-text-on-hero' : 'text-text-secondary',
         className,
       )}
       {...rest}

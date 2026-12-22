@@ -39,11 +39,23 @@ export const TaskSettingsSchema = z.object({
   listId: z.string().min(1).max(200).nullable(),
 });
 
+/** Colors of the panel. Their values are in the theme of the web app. */
+export const ThemeSchema = z.enum(['azul', 'floresta', 'noite']);
+export type Theme = z.infer<typeof ThemeSchema>;
+
+export const AppearanceSettingsSchema = z.object({
+  theme: ThemeSchema,
+  /** Uses "noite" from 22:00 to 06:30, whatever the chosen theme. Off: nothing changes by itself. */
+  autoNight: z.boolean(),
+});
+export type AppearanceSettings = z.infer<typeof AppearanceSettingsSchema>;
+
 export const SettingsSchema = z.object({
   pc: PcSettingsSchema,
   idle: IdleSettingsSchema,
   intervals: IntervalSettingsSchema,
   tasks: TaskSettingsSchema,
+  appearance: AppearanceSettingsSchema,
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -62,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
     deviceSeconds: 10,
   },
   tasks: { listId: null },
+  appearance: { theme: 'azul', autoNight: false },
 };
 
 /** Body of `PUT /api/settings`: any subset of the settings; unknown keys are refused. */
@@ -71,6 +84,7 @@ export const SettingsPatchSchema = z
     idle: IdleSettingsSchema.partial().strict().optional(),
     intervals: IntervalSettingsSchema.partial().strict().optional(),
     tasks: TaskSettingsSchema.partial().strict().optional(),
+    appearance: AppearanceSettingsSchema.partial().strict().optional(),
   })
   .strict();
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;

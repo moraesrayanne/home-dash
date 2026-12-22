@@ -1,3 +1,5 @@
+import type { Theme } from '@hd/shared';
+
 /**
  * Design tokens as a typed object, for code that needs the values outside CSS
  * (canvas, charts, inline styles). Mirrors theme.css, which is the source of
@@ -22,12 +24,17 @@ export const colors = {
   'text-accent': '#b9d5ff',
   'text-on-accent': '#ffffff',
   'text-on-white': '#0a1a3a',
+  'text-on-hero': '#ffffff',
+  'text-on-accent-solid': '#ffffff',
   accent: '#4f93ff',
   'accent-blue': '#3b82f6',
   'accent-fill-primary': 'rgb(59 130 246 / 0.42)',
   'accent-fill-nav': 'rgb(59 130 246 / 0.38)',
   'hero-from': 'rgb(58 117 221 / 0.92)',
   'hero-to': 'rgb(30 79 207 / 0.88)',
+  'hero-track': 'rgb(255 255 255 / 0.28)',
+  'dialog-from': 'rgb(40 70 130 / 0.55)',
+  'dialog-to': 'rgb(15 30 70 / 0.65)',
   star: '#f4d58a',
   warn: '#fae2be',
   'warn-fill': 'rgb(240 179 95 / 0.14)',
@@ -333,3 +340,75 @@ export const tokens = {
 export type ColorToken = keyof typeof colors;
 export type TextToken = keyof typeof text;
 export type RadiusToken = keyof typeof radius;
+
+/** What each theme changes in `colors`, which are the ones of Azul. */
+export const themes: Record<Theme, Partial<Record<ColorToken, string>>> = {
+  azul: {},
+  floresta: {
+    'bg-top': '#07161b',
+    'bg-bottom': '#0d222b',
+    'bg-glow-1': 'rgb(46 128 110 / 0.55)',
+    'bg-glow-2': 'rgb(54 96 140 / 0.45)',
+    'bg-glow-3': 'rgb(30 100 90 / 0.42)',
+    'text-secondary': '#c6dbd5',
+    'text-soft': '#cbe0d9',
+    'text-chip': '#d3f0e0',
+    'text-nav': '#d0e2db',
+    'text-accent': '#bdeed4',
+    'text-on-white': '#0d222b',
+    'text-on-hero': '#0d222b',
+    'text-on-accent-solid': '#0d222b',
+    accent: '#a9e5c4',
+    'accent-blue': '#2f8a66',
+    'accent-fill-primary': 'rgb(72 160 128 / 0.42)',
+    'accent-fill-nav': 'rgb(72 160 128 / 0.4)',
+    'hero-from': '#c4ebd3',
+    'hero-to': '#8fcdae',
+    'hero-track': 'rgb(13 34 43 / 0.22)',
+    'info-icon': '#bdeed4',
+    'dialog-from': 'rgb(40 100 90 / 0.55)',
+    'dialog-to': 'rgb(13 45 50 / 0.65)',
+    'ink-a50': 'rgb(4 16 20 / 0.5)',
+    'ink-a55': 'rgb(4 16 20 / 0.55)',
+  },
+  noite: {
+    'bg-top': '#06081a',
+    'bg-bottom': '#0a0d1e',
+    'bg-glow-1': 'rgb(72 72 175 / 0.5)',
+    'bg-glow-2': 'rgb(60 50 130 / 0.32)',
+    'bg-glow-3': 'rgb(235 150 80 / 0.26)',
+    'text-secondary': '#cdcfe4',
+    'text-soft': '#d2d4e8',
+    'text-chip': '#f7e3c2',
+    'text-nav': '#d6d7ea',
+    'text-accent': '#f7d9a8',
+    'text-on-white': '#0a0d1e',
+    'text-on-hero': '#0a0d1e',
+    'text-on-accent-solid': '#0a0d1e',
+    accent: '#f4c27a',
+    'accent-blue': '#96652a',
+    'accent-fill-primary': 'rgb(196 138 62 / 0.42)',
+    'accent-fill-nav': 'rgb(196 138 62 / 0.38)',
+    'hero-from': '#f4c27a',
+    'hero-to': '#e3a252',
+    'hero-track': 'rgb(10 13 30 / 0.22)',
+    'info-icon': '#f7d9a8',
+    'dialog-from': 'rgb(60 58 130 / 0.55)',
+    'dialog-to': 'rgb(22 22 56 / 0.65)',
+    'ink-a50': 'rgb(4 5 16 / 0.5)',
+    'ink-a55': 'rgb(4 5 16 / 0.55)',
+  },
+};
+
+export const themeColors = (theme: Theme): Record<ColorToken, string> => ({
+  ...colors,
+  ...themes[theme],
+});
+
+const THEMED = new Set(Object.values(themes).flatMap((t) => Object.keys(t) as ColorToken[]));
+
+/** Colors of a theme for one element, with the class `theme-scope`, whatever the theme in use. */
+export function themeVars(theme: Theme): Record<`--color-${string}`, string> {
+  const all = themeColors(theme);
+  return Object.fromEntries([...THEMED].map((token) => [`--color-${token}`, all[token]]));
+}

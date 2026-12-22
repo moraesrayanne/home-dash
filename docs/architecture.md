@@ -120,7 +120,7 @@ Todas as mensagens são JSON no formato `{ type, payload, ts }`, com tipos defin
 | `cache` | `key`, `payload` (JSON), `fetched_at` | Última resposta de cada integração |
 | `devices` | `id`, `provider`, `name`, `room`, `type`, `capabilities` (JSON: lista) | Catálogo de dispositivos e o que cada um aceita |
 | `scenes` | `id`, `name`, `actions` (JSON: lista de dispositivo + comando) | Trabalhar, Jogar, Relaxar, Desligar tudo; criadas uma vez, por migração, sem ações |
-| `settings` | `key`, `value` | Limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos, lista de tarefas |
+| `settings` | `key`, `value` | Limites de alerta do PC (CPU 90 °C, GPU 83 °C), intervalos, lista de tarefas, tema |
 | `photos` | `id`, `filename`, `added_at`, `width`, `height`, `content_hash` (único) | Fotos enviadas pela página de upload |
 | `metrics_history` | `ts`, `cpu`, `gpu`, `ram`, `cpu_temp`, `gpu_temp` | Gráficos da tela PC; mantém só as últimas horas |
 | `sessions` | `id`, `device_label`, `created_at`, `last_seen` | Logins ativos (tablet, celular) |
