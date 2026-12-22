@@ -1,0 +1,17 @@
+# Keep the build context small and free of local state and secrets.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.claude
+docs
+deploy
+.env
+.env.*
+**/.dev-data
+apps/server/photos
+*.db
+*.sqlite*
+*.log
