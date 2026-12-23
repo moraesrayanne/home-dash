@@ -1,7 +1,7 @@
 // Proves the production stack for real: builds nothing, starts deploy/compose.yaml and checks it
 // from the outside. Run by the `docker` job of the CI, with only Docker and Node (no packages).
 //
-//   node tools/deploy/smoke.mjs   (needs ports 80 and 443 free and no deploy/.env)
+//   node tools/deploy/smoke.mjs   (needs ports 80 and 443 of 127.0.0.1 free and no deploy/.env)
 //
 // Every secret is made here and thrown away. The volumes are deleted at the end.
 import { execFileSync, spawn } from 'node:child_process';
@@ -265,33 +265,20 @@ async function checkPublic(secret) {
   return cookie;
 }
 
-/**
- * Something on the machines of GitHub sometimes holds the port 443 for a moment. Only that is tried
- * again, saying who has the port; any other failure is a failure of the stack.
- */
-async function start() {
-  for (let left = 2; ; left--) {
-    try {
-      compose('up', '-d', '--no-build', '--wait', '--wait-timeout', '90');
-      return;
-    } catch (err) {
-      if (left === 0 || !String(err.stderr).includes('address already in use')) throw err;
-      console.log('A port of Caddy is busy. Trying again in 10 s. Who is listening:');
-      try {
-        console.log(command('sudo', ['-n', 'ss', '-ltnp']).toString());
-      } catch {
-        console.log('(could not list the ports)');
-      }
-      await sleep(10_000);
-    }
-  }
-}
-
 async function main() {
   if (existsSync(envFile)) throw new Error('deploy/.env exists: this would overwrite it.');
-  writeEnv();
+  // Only 127.0.0.1: some machines of GitHub run a proxy of their own on 127.0.0.2:443, and it makes
+  // the 0.0.0.0:443 of the real file fail with "address already in use".
+  const loopback = join(work, 'loopback.yaml');
+  writeFileSync(
+    loopback,
+    "services:\n  caddy:\n    ports: !override ['127.0.0.1:80:80', '127.0.0.1:443:443']\n",
+  );
+  writeEnv([`COMPOSE_FILE=compose.yaml:${loopback}`]);
 
-  await check('the stack starts and becomes healthy', start);
+  await check('the stack starts and becomes healthy', () => {
+    compose('up', '-d', '--no-build', '--wait', '--wait-timeout', '90');
+  });
   await check('Caddy has its certificate', async () => {
     for (let i = 0; ; i++) {
       try {
@@ -424,7 +411,7 @@ async function main() {
     writeFileSync(join(work, 'Caddyfile'), 'localhost {\n\treverse_proxy home-dash:80\n}\n');
     const caddy = docker('inspect', '-f', '{{.Config.Image}}', containerOf('caddy'));
     docker(
-      ...['run', '-d', '--name', front, '--network', network, '-p', '443:443'],
+      ...['run', '-d', '--name', front, '--network', network, '-p', '127.0.0.1:443:443'],
       ...['-v', `${join(work, 'Caddyfile')}:/etc/caddy/Caddyfile:ro`, caddy],
     );
     for (let i = 0; ; i++) {
