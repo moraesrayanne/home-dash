@@ -39,11 +39,13 @@ docker ps --format '{{.Names}}\t{{.Ports}}'
 
 O Caddy que já existe recebe o tráfego, cuida do certificado e repassa o `<dominio>` para o Caddy do painel, por uma rede do Docker que os dois compartilham.
 
-1. Crie a rede, uma vez:
+1. No `district-zero`, publique uma versão com o [PR 430](https://github.com/moraesrayanne/district-zero/pull/430) e preencha no `deploy/.env` **dele**:
 
-   ```bash
-   docker network create web-proxy
    ```
+   DZ_SECOND_SITE_DOMAIN=<dominio>
+   ```
+
+   Ao subir, aquele projeto cria a rede `web-proxy` e o Caddy dele passa a atender o `<dominio>`. O passo a passo é a seção 2.5 do `docs/runbook/release.md` de lá. Até o painel subir, o endereço responde 502.
 
 2. No `deploy/.env` do painel, ligue o segundo arquivo do Compose:
 
@@ -51,16 +53,9 @@ O Caddy que já existe recebe o tráfego, cuida do certificado e repassa o `<dom
    COMPOSE_FILE=compose.yaml:compose.shared-proxy.yaml
    ```
 
-3. No outro projeto, o Caddy precisa entrar na rede `web-proxy` e ganhar este bloco:
-
-   ```
-   <dominio> {
-       reverse_proxy home-dash:80
-   }
-   ```
-
 > [!IMPORTANT]
-> O passo 3 é uma mudança no repositório `district-zero`, com PR e publicação próprios. Ela **ainda não existe**. Recriar aquele Caddy tira o painel do Zomboid do ar por alguns segundos; o jogo não é afetado.
+> - **A ordem importa:** o `district-zero` primeiro, porque é ele que cria a rede. Não a crie à mão: o Compose dele recusa uma rede que não foi ele que fez.
+> - Recriar aquele Caddy tira o painel do Zomboid do ar por alguns segundos; o jogo não é afetado.
 
 Precisa do Docker Compose 2.24 ou mais novo (`docker compose version`).
 
@@ -242,7 +237,7 @@ O cache do build (`docker builder prune`) é de toda a máquina, não só do pai
 | --- | --- | --- |
 | `port is already allocated` | Outro programa usa 80 ou 443 | Pare e volte à seção 1: é o modo B |
 | `set HD_ENCRYPTION_KEY in deploy/.env` | Falta a chave, ou você está em outra pasta | Rode em `deploy/`, com o `.env` da seção 5 |
-| `network web-proxy ... could not be found` | A rede do modo B não existe | `docker network create web-proxy` |
+| `network web-proxy ... could not be found` | A rede do modo B não existe | Subir antes o `district-zero`, na versão que cria a rede (seção 1) |
 | `server` reinicia sem parar | Configuração inválida; o log diz qual variável, sem mostrar o valor | `docker compose logs --tail 30 server` |
 | Certificado inválido no navegador | O DNS não aponta para a VPS ou a porta 80 está fechada | `docker compose logs --tail 50 caddy` |
 | Erro 502 | O `server` não está no ar | `docker compose ps` e o log dele |
