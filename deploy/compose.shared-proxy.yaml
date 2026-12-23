@@ -2,8 +2,8 @@
 # port: that proxy does the HTTPS and forwards the domain to http://home-dash:80, through a Docker
 # network that both join. Needs Docker Compose 2.24 or newer (!reset).
 #
-# Turn it on with COMPOSE_FILE in deploy/.env (see .env.example) and create the network once:
-#   docker network create web-proxy
+# Turn it on with COMPOSE_FILE in deploy/.env (see .env.example). The network belongs to the project
+# of that proxy (district-zero creates it), so that one goes up first.
 services:
   caddy:
     ports: !reset []

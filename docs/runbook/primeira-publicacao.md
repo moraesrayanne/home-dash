@@ -10,7 +10,7 @@ A ordem exata para o painel ir ao ar pela primeira vez. Os detalhes estão em [`
 ## Antes do dia: suas decisões
 
 - [ ] **Domínio.** Qual endereço usar. Recomendação: um subdomínio de um domínio que você já tenha.
-- [ ] **Portas 80 e 443.** O painel do Zomboid (`district-zero`) usa as duas. Se ele estiver no ar, o painel precisa ficar atrás do Caddy dele (**modo B** do `deploy.md`), o que pede um PR pequeno naquele repositório, **antes** do dia. Recomendação: modo B.
+- [ ] **Portas 80 e 443.** O painel do Zomboid (`district-zero`) usa as duas. Se ele estiver no ar, o painel precisa ficar atrás do Caddy dele (**modo B** do `deploy.md`), o que pede, **antes** do dia, uma versão do `district-zero` com o [PR 430](https://github.com/moraesrayanne/district-zero/pull/430). Recomendação: modo B.
 - [ ] **Versão.** Recomendação: a candidata `v0.1.0-rc.1`, para o tablet rodar um dia antes da release final ([`release.md`](release.md)).
 - [ ] **Horário.** Zomboid desligado ou vazio, com o grupo avisado, e longe das 03:00 (backup do jogo).
 - [ ] **Google.** Pode ficar para depois. Sem ele, agenda e tarefas aparecem como "não configurado".
@@ -26,7 +26,7 @@ A ordem exata para o painel ir ao ar pela primeira vez. Os detalhes estão em [`
 | 4 | **Você** | **Lê os números e dá o "sim"**, ou para aqui | |
 | 5 | Sessão | Baixa o código na tag e cria o `.env` | `deploy.md`, seções 4 e 5 |
 | 6 | Você | Guarda a chave de criptografia no gerenciador de senhas | `deploy.md`, seção 5 |
-| 7 | Sessão | Só no modo B: cria a rede, e o Caddy do `district-zero` é atualizado | `deploy.md`, seção 1 |
+| 7 | Sessão | Só no modo B: publica a versão nova do `district-zero`, com o `<dominio>` no `.env` dele | `deploy.md`, seção 1 |
 | 8 | Sessão | Constrói e sobe o painel | `deploy.md`, seção 6 |
 | 9 | Você | Cria a conta: digita a senha no próprio terminal, nunca no chat | `deploy.md`, seção 7 |
 | 10 | As duas | Conferem o painel e o Zomboid | `deploy.md`, seção 7 |
