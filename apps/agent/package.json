@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@hd/shared": "workspace:^",
-    "systeminformation": "^6.2.0"
+    "systeminformation": "^6.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

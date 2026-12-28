@@ -15,7 +15,7 @@
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@hd/shared": "workspace:^",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-router": "^1.172.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
@@ -26,12 +26,12 @@
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "^4.14.1",
     "jsdom": "^31.3.0",
     "msw": "^3.0.13",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
